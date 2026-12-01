@@ -11,3 +11,4 @@ coverage/
 *.log
 next-env.d.ts
 packages/db/src/generated/
+coverage/
