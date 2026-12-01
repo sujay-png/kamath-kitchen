@@ -1,12 +1,5 @@
 @import 'tailwindcss';
+@import '@kfe/ui/tokens.css';
 
-/* Design tokens are finalised in P1-02 (packages/ui). Source: design/preview.html */
-@theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --color-brand: #d7262e;
-  --color-brand-hover: #bc1f27;
-}
-
-html {
-  font-feature-settings: 'cv11', 'ss01';
-}
+/* Let Tailwind see the class names used inside the shared UI kit. */
+@source '../../../../packages/ui/src';

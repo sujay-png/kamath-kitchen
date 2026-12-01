@@ -8,7 +8,7 @@ Multiple AI agents work on this repo in turns. Context resets often. **The repo 
 1. `docs/PROGRESS.md` → "Now" block + next unchecked task. This is your job.
 2. `docs/DECISIONS.md` → skim headings; don't contradict an entry without asking the user.
 3. `docs/BUILD_SPEC.md` → read ONLY the sections the task references (e.g. §5, §6).
-4. `design/preview.html` → visual reference for UI tasks (tokens, layout, flows). Approved design = source of truth for look.
+4. UI work: reuse `packages/ui` (live showcase at admin `/ui`, rules in DECISIONS D-09). `design/preview.html` is a layout reference only — its pill styling and radii are superseded.
 
 ## While working
 

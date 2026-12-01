@@ -1,0 +1,82 @@
+/*
+ * Kamath Food Express — design tokens (Tailwind v4 theme).
+ * Import AFTER `@import 'tailwindcss'` in each app's global CSS.
+ * Principles: neutral zinc surfaces, brand red only for primary actions,
+ * status shown as quiet coloured text (no tinted pills), tabular numbers for money.
+ */
+@theme {
+  --font-sans:
+    var(--font-inter, 'Inter'), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Brand */
+  --color-brand: #d7262e;
+  --color-brand-hover: #bc1f27;
+  --color-brand-subtle: #fef2f2;
+
+  /* Surfaces */
+  --color-canvas: #fafafa;
+  --color-surface: #ffffff;
+  --color-sunken: #f4f4f5;
+  --color-raised: #fcfcfc;
+
+  /* Lines */
+  --color-line: #e4e4e7;
+  --color-line-subtle: #f0f0f1;
+  --color-line-strong: #d4d4d8;
+
+  /* Text */
+  --color-ink: #18181b;
+  --color-ink-soft: #3f3f46;
+  --color-ink-muted: #71717a;
+  --color-ink-faint: #a1a1aa;
+
+  /* Status (text colours; use with no background) */
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-danger: #c2262e;
+  --color-info: #1d4ed8;
+
+  /* Veg mark */
+  --color-veg: #15803d;
+
+  /* Radius — product rule: controls & containers stay within 8–10px */
+  --radius-sm: 6px; /* tiny inline bits only: kbd, segmented thumbs, veg mark */
+  --radius-md: 8px; /* buttons, inputs, menus */
+  --radius-lg: 10px; /* cards, tables, panels, dialogs */
+  --radius-xl: 10px; /* capped: never larger than lg */
+
+  /* Elevation */
+  --shadow-xs: 0 1px 2px rgb(24 24 27 / 0.05);
+  --shadow-sm: 0 1px 3px rgb(24 24 27 / 0.08), 0 1px 2px rgb(24 24 27 / 0.04);
+  --shadow-md: 0 6px 16px rgb(24 24 27 / 0.08), 0 2px 4px rgb(24 24 27 / 0.04);
+  --shadow-lg: 0 20px 48px rgb(24 24 27 / 0.16);
+
+  /* Motion */
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    font-feature-settings: 'cv11', 'ss01';
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes kfe-drawer-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

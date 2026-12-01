@@ -35,3 +35,7 @@ pnpm 11 (build scripts allowed via `allowBuilds` in pnpm-workspace.yaml), Node 2
 ## D-08 Supabase project (2026-12-01)
 
 Project `kamath-food-express`, ref `pfymhalgenovbfzfnhcp`, region ap-south-1 (Mumbai), Postgres 17, org `kamathfoodexpress` (Free plan). Old Tokyo project `thpfrijuxfliacqaykhx` was empty → paused; owner deletes it from the dashboard. Agents with the Supabase connector use this ref; keys go only in local `.env` files.
+
+## D-09 UI kit rules (2026-12-01)
+
+Corners: buttons/inputs 8px, cards/tables/panels/dialogs 10px — never larger (user rule). Status and payment are quiet coloured text (optional 6px dot), never tinted rounded pills (user feedback). Brand red only for the single primary action on a screen. Icons: lucide-react. Components live in `packages/ui`; check `/ui` in the admin before adding new patterns.

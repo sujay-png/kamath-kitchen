@@ -2,8 +2,8 @@
 
 ## Now
 
-- Phase: P1 (admin dashboard). Branch: feat/p1-01-monorepo-scaffold (not merged yet).
-- Next task: P1-02 design tokens + UI kit (apply pill feedback in Follow-ups), then P1-03 (needs Supabase project + connector).
+- Phase: P1 (admin dashboard). Branches (stacked, not merged): feat/p1-01-monorepo-scaffold → feat/p1-02-ui-kit.
+- Next task: P1-03 Prisma schema v1 on Supabase project `pfymhalgenovbfzfnhcp` (Mumbai, see D-08).
 - In progress: —
 - Last reviewed sha: —
 - Dev: `pnpm install` · `pnpm dev` (admin :3000, API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
@@ -12,7 +12,7 @@
 ## P1 — Admin dashboard (spec §5–7, §10–13)
 
 - [x] P1-01 Monorepo scaffold: pnpm + Turborepo, apps/admin, apps/api, packages/{db,shared,ui,api-client}, TS strict, ESLint/Prettier, CI (lint+typecheck+test)
-- [ ] P1-02 Design tokens + base UI kit in packages/ui from design/preview.html (colors, type, buttons, chips, tags, cards, drawer, table)
+- [x] P1-02 Design tokens + base UI kit in packages/ui from design/preview.html (colors, type, buttons, chips, tags, cards, drawer, table)
 - [ ] P1-03 Prisma schema v1 (§5) + migrations + seed (sample menu) on Supabase
 - [ ] P1-04 API core: NestJS modules skeleton, Supabase JWT guard, roles guard, zod validation, Swagger → api-client generation
 - [ ] P1-05 Staff auth in admin (email+password), role-based nav, staff management
@@ -54,7 +54,6 @@
 
 ## Follow-ups
 
-- UI polish (user feedback 2026-12-01): status/payment pills ("Paid", "COD ₹230") look generic/AI-made → use plain, quiet text treatments (e.g. muted label + coloured text, no tinted rounded pills); aim for the restraint of a mature commerce admin. Do during P1-02/P1-09.
 - Customer website + mobile design v2 NOT approved — redesign before P2 starts. Admin layout approved to build.
 
 ## Log
@@ -62,3 +61,4 @@
 2026-12-01 P0 — spec written (docs/BUILD_SPEC.md), design preview built (design/preview.html), agent handoff docs set up.
 2026-12-01 P0 — design v2: clean food-delivery-style website (desktop+mobile), checkout, tracking; admin orders/list/drawer, dashboard, menu, quick bill. Verify: open design/preview.html; direct links #!a-orders, #!s-menu&m (mobile), #!s-checkout.
 2026-12-01 P1-01 done — pnpm 11 + Turborepo monorepo; apps/admin (Next 16, Tailwind 4), apps/api (NestJS, /health, vitest+swc), packages/shared (money, order enums), stubs db/ui/api-client, CI. verify: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+2026-12-01 P1-02 done — packages/ui: Tailwind 4 tokens (src/tokens.css), Button/IconButton, quiet Status + Meta (replaces tinted pills), Input/Kbd, Switch, Segmented, Card/PageHeader/EmptyState, Table, Drawer (<dialog>), Money, VegMark, Meter; 6 tests. Admin showcase at /ui. verify: pnpm -F @kfe/ui test && pnpm build, then pnpm -F @kfe/admin dev → http://localhost:3000/ui
