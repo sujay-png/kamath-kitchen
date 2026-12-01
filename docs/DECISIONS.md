@@ -52,3 +52,7 @@ Auth: Supabase access tokens verified against the project JWKS (ES256), `iss`=<S
 ## D-12 Staff auth & roles (2026-12-01)
 
 Admin uses @supabase/ssr cookies; `src/proxy.ts` (Next 16's renamed middleware) only redirects — the API is the real gate. Role → sections map is `ROLE_ACCESS` in packages/shared (owner/manager: all; cashier: orders, quick bill, customers, menu; kitchen: orders; rider: none). Staff are invited by email through Supabase admin (server-side secret key); invite links land on /set-password. Only owners can create or change owners; nobody can change their own role or access; at least one active owner must remain.
+
+## D-13 Pricing & menu rules (2026-12-01)
+
+Menu prices include GST (5% default, HSN/SAC 996331). Coupons apply to items only, spread across lines so GST is on the discounted value; fees carry their own GST rate (0 by default). `priceOrder` in packages/shared is the only pricing code — the API is authoritative, clients only preview. Removing a dish archives it (orders keep name/price snapshots); removing a size deletes it. Cashiers may flip sold-out/stock; only managers/owners edit dishes and categories.

@@ -119,6 +119,8 @@ export const MenuProductSchema = z.object({
   name: z.string(),
   slug: z.string(),
   description: z.string().nullable(),
+  categoryIds: z.array(z.string().uuid()),
+  hsnCode: z.string().nullable(),
   images: z.array(z.string()),
   isVeg: z.boolean(),
   isBestseller: z.boolean(),
@@ -145,6 +147,73 @@ export const MenuResponseSchema = z.object({
   uncategorized: z.array(MenuProductSchema),
 });
 export type MenuResponse = z.infer<typeof MenuResponseSchema>;
+
+// ── Menu editing ───────────────────────────────────────
+
+const paise = z.number().int('Use whole paise').min(0, 'Cannot be negative').max(10_000_000);
+const minuteOfDay = z.number().int().min(0).max(1440);
+
+export const VariantInputSchema = z.object({
+  /** Present when editing an existing size */
+  id: z.string().uuid().optional(),
+  name: z.string().trim().min(1, 'Name the size, e.g. "1 kg" or "Regular"').max(40),
+  pricePaise: paise,
+  mrpPaise: paise.nullable().optional(),
+  /** null = stock not tracked */
+  stockQty: z.number().int().min(0).nullable().optional(),
+  lowStockThreshold: z.number().int().min(0).max(10_000).optional(),
+  isAvailable: z.boolean().optional(),
+});
+export type VariantInput = z.infer<typeof VariantInputSchema>;
+
+export const DishInputSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Enter a dish name').max(80),
+    description: z.string().trim().max(500).nullable().optional(),
+    categoryIds: z.array(z.string().uuid()).max(10).default([]),
+    isVeg: z.boolean().default(true),
+    isBestseller: z.boolean().default(false),
+    status: z.enum(['active', 'hidden', 'archived']).default('active'),
+    /** GST in basis points: 0, 500, 1200, 1800, 2800 */
+    taxRateBps: z
+      .number()
+      .int()
+      .refine((v) => [0, 500, 1200, 1800, 2800].includes(v), 'Pick a GST rate')
+      .default(500),
+    hsnCode: z.string().trim().max(10).nullable().optional(),
+    variants: z.array(VariantInputSchema).min(1, 'Add at least one size').max(12),
+  })
+  .refine((d) => new Set(d.variants.map((v) => v.name.toLowerCase())).size === d.variants.length, {
+    message: 'Each size needs a different name',
+    path: ['variants'],
+  });
+export type DishInput = z.input<typeof DishInputSchema>;
+
+export const VariantPatchSchema = z
+  .object({
+    isAvailable: z.boolean().optional(),
+    stockQty: z.number().int().min(0).nullable().optional(),
+    pricePaise: paise.optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+export type VariantPatch = z.infer<typeof VariantPatchSchema>;
+
+export const CategoryInputSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a category name').max(40),
+  isVisible: z.boolean().optional(),
+  availableFromMin: minuteOfDay.nullable().optional(),
+  availableToMin: minuteOfDay.nullable().optional(),
+});
+export type CategoryInput = z.infer<typeof CategoryInputSchema>;
+
+export const CategoryPatchSchema = CategoryInputSchema.partial().refine(
+  (v) => Object.keys(v).length > 0,
+  'Nothing to update',
+);
+export type CategoryPatch = z.infer<typeof CategoryPatchSchema>;
+
+export const ReorderSchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(200) });
+export type Reorder = z.infer<typeof ReorderSchema>;
 
 export const MenuQuerySchema = z.object({
   /** Include hidden/archived products (admin views) */

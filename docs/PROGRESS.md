@@ -2,11 +2,10 @@
 
 ## Now
 
-- Phase: P1 (admin dashboard). Branches (stacked, not merged): p1-01 → p1-02 → p1-03 → p1-04 → feat/p1-05-staff-auth.
-- Next task: P1-06 shared pricing/GST utils, then P1-07 Menu screen on `GET /v1/menu`.
-- Owner account: kamathfoodadmin@gmail.com (auth user 6b9b3d17-…) is staff_members role=owner. Sign-in end-to-end not yet tried by the owner.
-- Staff invites need `SUPABASE_SECRET_KEY` in `apps/api/.env` (owner adds it); without it the API answers 503 invites_not_configured.
-- Env: `apps/api/.env` (DATABASE_URL), `apps/admin/.env.local` (publishable key + URLs) — both git-ignored, present on the owner's machine.
+- Phase: P1 (admin dashboard). Branches (stacked, not merged): p1-01 → … → p1-05 → feat/p1-06-pricing → feat/p1-07-menu.
+- Next task: P1-08 order domain (OrderService.transition, create order using priceOrder from @kfe/shared), then P1-09 Orders board on live data.
+- Owner kamathfoodadmin@gmail.com signs in fine. Run everything from the project folder: `pnpm dev` (admin :3000 + API :4000).
+- Staff invites need `SUPABASE_SECRET_KEY` in `apps/api/.env`.
 - In progress: —
 - Last reviewed sha: —
 - Dev: `pnpm install` · `pnpm dev` (admin :3000, API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
@@ -19,8 +18,8 @@
 - [x] P1-03 Prisma schema v1 (§5) + migrations + seed (sample menu) on Supabase
 - [x] P1-04 API core: NestJS modules skeleton, Supabase JWT guard, roles guard, zod validation, Swagger → api-client generation
 - [x] P1-05 Staff auth in admin (email+password), role-based nav, staff management
-- [ ] P1-06 Shared pricing/GST utils (packages/shared) + 100% unit tests
-- [ ] P1-07 Menu: categories tree (drag order), products with variants, images (Supabase Storage), availability/sold-out, time slots
+- [x] P1-06 Shared pricing/GST utils (packages/shared) + 100% unit tests
+- [x] P1-07 Menu: categories tree (drag order), products with variants, images (Supabase Storage), availability/sold-out, time slots
 - [ ] P1-08 Order domain: OrderService.transition state machine (§6) + OrderEvent + tests
 - [ ] P1-09 Orders workspace UI: live board, table view, filters, order drawer
 - [ ] P1-10 Realtime: Supabase Realtime subscriptions, new-order sound + browser notification
@@ -57,6 +56,10 @@
 
 ## Follow-ups
 
+- Dish photos: upload to Supabase Storage (bucket + signed upload URL from API) — not built yet; `products.images` column is ready.
+- Menu: category add/rename uses the browser prompt dialog — replace with an inline form when polishing.
+- Menu: time-of-day availability (breakfast window) is stored per category but not editable in the UI yet.
+
 - Customer website + mobile design v2 NOT approved — redesign before P2 starts. Admin layout approved to build.
 
 ## Log
@@ -68,3 +71,5 @@
 2026-12-01 P1-03 done — Prisma 7 schema (15 tables, enums, paise/bps conventions), migrations init + enable_rls + fk_indexes applied to Supabase pfymhalgenovbfzfnhcp via connector, idempotent seed.sql (store, 5 categories, 17 dishes, 27 sizes, KFE100, order counter 78). Advisors: only intentional "RLS no policy" notes. Also: admin console shell + routes. verify: pnpm -F @kfe/db build; Supabase list_tables; pnpm -F @kfe/admin dev → /orders
 2026-12-01 P1-04 done — API core: env validation (zod), PrismaService over @kfe/db, global AuthGuard (Supabase ES256 JWKS via jose, issuer+audience checked, staff lookup cached 60s, @Public/@Roles/@CurrentStaff), ZodPipe, error filter {code,message,details}; endpoints GET /health (db ping, 503 when down), /v1/me, /v1/store, /v1/menu; packages/api-client typed fetch client. 10 API + 3 client tests. Live check: menu read from Mumbai DB in ~250ms. verify: pnpm test; pnpm -F @kfe/api build && pnpm -F @kfe/api start → curl localhost:4000/health
 2026-12-01 P1-05 done — Admin: Supabase email+password login (/login), invite landing (/set-password), Next 16 proxy.ts redirects signed-out users (getClaims), StaffProvider loads /v1/me (no-access + offline screens), role-filtered nav + per-page access (ROLE_ACCESS in shared), sign out. API: GET/POST/PATCH /v1/staff (invite via Supabase admin, rules: only owners make/change owners, no self role/access change, keep ≥1 active owner), StaffCache invalidation. Settings index + Settings → Staff & roles page. 16 API tests. verify: pnpm test; run API + admin, visit /orders signed out → /login
+2026-12-01 P1-06 done — packages/shared/src/pricing.ts: priceOrder (tax-inclusive default, coupon spread across lines, CGST/SGST vs IGST, fee GST, round-off), evaluateCoupon, allocate; 22 tests, 100% coverage enforced in vitest.config. verify: pnpm -F @kfe/shared test
+2026-12-01 P1-07 done — API: POST/PUT /v1/menu/dishes (sizes create/update/delete in one transaction, unique slugs), PATCH /v1/menu/sizes/:id (sold-out/stock/price; cashiers allowed), categories create/update/reorder; GET /v1/menu returns categoryIds+hsnCode, archived hidden. Admin /menu: category rail (reorder, hide, rename, add), search + filters, per-size sold-out switches (optimistic), stock text, add/edit dish drawer with sizes editor, GST/HSN, remove (archive). Verified live in browser + DB. verify: pnpm -F @kfe/api test; /menu

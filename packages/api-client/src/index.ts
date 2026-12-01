@@ -1,18 +1,30 @@
 import {
   ApiErrorSchema,
   MeSchema,
+  MenuCategorySchema,
+  MenuProductSchema,
+  MenuVariantSchema,
   MenuResponseSchema,
   StaffListSchema,
   StaffMemberSchema,
   StoreSchema,
+  type CategoryInput,
+  type CategoryPatch,
+  type DishInput,
   type InviteStaff,
+  type MenuCategory,
+  type MenuProduct,
+  type MenuVariant,
+  type VariantPatch,
   type Me,
   type MenuResponse,
   type StaffMember,
   type Store,
   type UpdateStaff,
 } from '@kfe/shared';
-import type { ZodType } from 'zod';
+import { z, type ZodType } from 'zod';
+
+const CategoryOnlySchema = MenuCategorySchema.omit({ products: true });
 
 /** Error thrown for any non-2xx response, carrying the API's `{ code, message, details }`. */
 export class ApiRequestError extends Error {
@@ -69,6 +81,43 @@ export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClie
     store: (): Promise<Store> => request('/v1/store', StoreSchema),
     menu: (opts: { includeHidden?: boolean } = {}): Promise<MenuResponse> =>
       request(`/v1/menu${opts.includeHidden ? '?includeHidden=true' : ''}`, MenuResponseSchema),
+    dishes: {
+      create: (body: DishInput): Promise<MenuProduct> =>
+        request('/v1/menu/dishes', MenuProductSchema, {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
+      update: (id: string, body: DishInput): Promise<MenuProduct> =>
+        request(`/v1/menu/dishes/${encodeURIComponent(id)}`, MenuProductSchema, {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        }),
+    },
+    sizes: {
+      patch: (id: string, body: VariantPatch): Promise<MenuVariant> =>
+        request(`/v1/menu/sizes/${encodeURIComponent(id)}`, MenuVariantSchema, {
+          method: 'PATCH',
+          body: JSON.stringify(body),
+        }),
+    },
+    categories: {
+      create: (body: CategoryInput): Promise<MenuCategory> =>
+        request('/v1/menu/categories', MenuCategorySchema, {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
+      update: (id: string, body: CategoryPatch): Promise<Omit<MenuCategory, 'products'>> =>
+        request(`/v1/menu/categories/${encodeURIComponent(id)}`, CategoryOnlySchema, {
+          method: 'PATCH',
+          body: JSON.stringify(body),
+        }),
+      reorder: async (ids: string[]): Promise<void> => {
+        await request('/v1/menu/categories/reorder', z.null(), {
+          method: 'POST',
+          body: JSON.stringify({ ids }),
+        });
+      },
+    },
     staff: {
       list: async (): Promise<StaffMember[]> => (await request('/v1/staff', StaffListSchema)).staff,
       invite: (body: InviteStaff): Promise<StaffMember> =>

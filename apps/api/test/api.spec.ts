@@ -66,7 +66,8 @@ const product = {
   isBestseller: true,
   status: 'active',
   taxRateBps: 500,
-  sortOrder: 1,
+  hsnCode: null,
+  categories: [{ categoryId: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee' }],
   variants: [variant],
 };
 
@@ -296,7 +297,10 @@ describe('menu', () => {
       name: 'Cheppi Kheeri',
       variants: [{ name: '1 kg', pricePaise: 20000 }],
     });
-    expect(res.body.categories[0].products[0]).not.toHaveProperty('sortOrder');
+    expect(res.body.categories[0].products[0].categoryIds).toEqual([
+      'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+    ]);
+    expect(res.body.categories[0].products[0]).not.toHaveProperty('categories');
   });
 
   it('validates query params with the shared schema', async () => {
@@ -383,5 +387,46 @@ describe('staff', () => {
       .send({ active: false })
       .expect(400);
     expect(b.body.code).toBe('cannot_change_self');
+  });
+});
+
+describe('menu editing', () => {
+  const auth = async (user: string) => ({ Authorization: `Bearer ${await token(user)}` });
+
+  it('blocks cashiers from editing dishes', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/menu/dishes')
+      .set(await auth(CASHIER_USER))
+      .send({ name: 'Neer Dosa', variants: [{ name: 'Regular', pricePaise: 5000 }] })
+      .expect(403);
+    expect(res.body.code).toBe('forbidden_role');
+  });
+
+  it('validates dish fields', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/menu/dishes')
+      .set(await auth(STAFF_USER))
+      .send({ name: '', taxRateBps: 700, variants: [{ name: '1 kg', pricePaise: 10.5 }] })
+      .expect(400);
+    const paths = res.body.details.map((d: { path: string }) => d.path);
+    expect(paths).toEqual(expect.arrayContaining(['name', 'taxRateBps', 'variants.0.pricePaise']));
+  });
+
+  it('requires distinct size names', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/menu/dishes')
+      .set(await auth(STAFF_USER))
+      .send({
+        name: 'Payasa',
+        variants: [
+          { name: '1 kg', pricePaise: 100 },
+          { name: '1 KG', pricePaise: 200 },
+        ],
+      })
+      .expect(400);
+    expect(res.body.details[0]).toMatchObject({
+      path: 'variants',
+      message: 'Each size needs a different name',
+    });
   });
 });
