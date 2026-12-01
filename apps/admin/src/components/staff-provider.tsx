@@ -60,7 +60,7 @@ export function StaffProvider({ children }: { children: ReactNode }) {
         title: 'Cannot reach the kitchen server',
         message:
           e instanceof ApiRequestError && e.code === 'network'
-            ? 'Check the internet connection, then try again.'
+            ? 'The kitchen server is not responding. Check the internet connection; if it still fails, the server needs restarting.'
             : 'Something went wrong while loading your account. Try again in a moment.',
         canRetry: true,
       });
