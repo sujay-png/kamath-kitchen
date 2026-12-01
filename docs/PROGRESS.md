@@ -2,10 +2,10 @@
 
 ## Now
 
-- Phase: P1 (admin dashboard). All work through P1-09 is on `main` (fast-forwarded 2026-12-01). New tasks: branch off `main` as `feat/p1-xx-name`.
-- Next task: P1-10 realtime (replace 10s polling with Supabase Realtime + new-order sound), then P1-11 Quick bill UI (POST /v1/orders already exists).
-- Live order test: apps/api reproduces the full flow with a script that snapshots and restores counters/stock (see log 2026-12-01 P1-08). DB has 0 orders; next real order is #79, first invoice KFE-2627-00001.
-- Owner kamathfoodadmin@gmail.com. Run from project folder: `pnpm dev`. Invites need `SUPABASE_SECRET_KEY`.
+- Phase: P1 (admin dashboard). `main` has P1-01…P1-09; P1-10 on branch feat/p1-10-realtime (not merged yet).
+- Next task: P1-11 Quick bill UI (POST /v1/orders exists; counter bills use startPreparing + payment).
+- DB has 0 orders; next real order #79, first invoice KFE-2627-00001. Owner kamathfoodadmin@gmail.com. Run: `pnpm dev` from the project folder. Invites need `SUPABASE_SECRET_KEY`.
+- Owner to-do in Supabase dashboard: Authentication → turn on leaked-password protection (security advisor warning).
 - In progress: —
 - Last reviewed sha: —
 - Dev: `pnpm install` · `pnpm dev` (admin :3000, API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
@@ -22,7 +22,7 @@
 - [x] P1-07 Menu: categories tree (drag order), products with variants, images (Supabase Storage), availability/sold-out, time slots
 - [x] P1-08 Order domain: OrderService.transition state machine (§6) + OrderEvent + tests
 - [x] P1-09 Orders workspace UI: live board, table view, filters, order drawer
-- [ ] P1-10 Realtime: Supabase Realtime subscriptions, new-order sound + browser notification
+- [x] P1-10 Realtime: Supabase Realtime subscriptions, new-order sound + browser notification
 - [ ] P1-11 Quick bill (POS) + manual phone/WhatsApp orders, keyboard shortcuts
 - [ ] P1-12 Payments: record cash/UPI/card ✅ (done in P1-08), COD collection on deliver ✅, refunds (cancelled paid orders log refundDuePaise) — remaining: refund flow
 - [ ] P1-13 Invoices: gapless FY numbering ✅ (assigned on accept, KFE-2627-00001), PDF (A4) + thermal 80mm print CSS, KOT print, WhatsApp share link
@@ -56,6 +56,8 @@
 
 ## Follow-ups
 
+- Realtime does not send DELETE events (Supabase cannot filter deletes by store). Orders are never deleted in the app (only cancelled), so boards only go stale after manual DB deletes — press Refresh.
+
 - Dish photos: upload to Supabase Storage (bucket + signed upload URL from API) — not built yet; `products.images` column is ready.
 - Menu: category add/rename uses the browser prompt dialog — replace with an inline form when polishing.
 - Menu: time-of-day availability (breakfast window) is stored per category but not editable in the UI yet.
@@ -76,3 +78,4 @@
 2026-12-01 P1-08 done — shared order-machine (actions accept/mark_ready/dispatch/hand_over/deliver/cancel, primaryAction, IST financial year, invoice format; 100% covered). API /v1/orders: list (board/list, search, counts), detail, create (counter/phone; stock reserve, customer upsert by phone, coupon rules, priceOrder, order no. + invoice counters), actions (optimistic lock, invoice on accept, rider on dispatch, cash collect on close, cancel restores stock), payments (part/full). order_items.position migration. Live flow test passed + data restored. verify: pnpm test; live script pattern in log
 2026-12-01 P1-09 done — Admin /orders: stats strip, board (cards with age meter, quiet payment text, one primary button; dispatch/collect open the panel), list view by day with search, order panel (progress, customer call/WhatsApp, items & bill, payments + record payment, activity, cancel with reason). Polls every 10s. Tested in browser with 4 temporary orders (removed). verify: /orders
 2026-12-01 merge — main fast-forwarded to feat/p1-08-orders (P1-01…P1-09); lint/typecheck/63 tests/build green on main.
+2026-12-01 P1-10 done — migration orders_realtime: private.is_store_staff() + SELECT policy on orders for active staff, orders added to supabase_realtime publication (anon gets [] via REST; helper not exposed). Admin LiveOrdersProvider: Realtime postgres_changes on orders (store filter) → debounced refetch from API, chime (Web Audio) + desktop notification for new orders, sidebar badge with new-order count, live/connecting/offline indicator, 60s fallback poll, sound toggle saved per browser. Orders page reloads on change (no 10s polling). Tested: server-created order appeared without reload + chime; server-side accept moved card to Preparing; test data removed. verify: /orders shows "Live"

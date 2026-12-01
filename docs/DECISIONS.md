@@ -60,3 +60,7 @@ Menu prices include GST (5% default, HSN/SAC 996331). Coupons apply to items onl
 ## D-14 Order handling rules (2026-12-01)
 
 Invoice number is given when an order is accepted (counter bills: at creation) from a per-FY counter in the same transaction, so numbers are gapless. Stock is reserved when the order is created and returned on cancel. Cancel needs a reason and is allowed until the food leaves; a paid cancelled order records refundDuePaise (refund flow pending). Status changes use an optimistic lock (update where status = previous) so two staff clicking at once cannot double-move an order. Kitchen role may move orders but not cancel, create or take money.
+
+## D-15 Live updates (2026-12-01)
+
+Supabase Realtime postgres_changes on `orders` is only a "something changed" signal; the console always re-reads from the API. Browsers may SELECT orders only through policy `private.is_store_staff(store_id)` (security definer in a non-exposed schema). All other tables stay closed to browsers. New orders (status new) play a chime and, when the tab is in the background and permission is granted, show a desktop notification.

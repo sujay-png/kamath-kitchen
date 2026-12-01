@@ -7,6 +7,7 @@ import { Bell, LogOut, Menu as MenuIcon, Plus, Search, X } from 'lucide-react';
 import { canAccess, type StaffRole } from '@kfe/shared';
 import { Card, EmptyState, IconButton, Input, Kbd, Switch, buttonClass, cn } from '@kfe/ui';
 import { NAV, titleFor } from '@/lib/nav';
+import { useLiveOrders } from './live-orders';
 import { useStaff } from './staff-provider';
 
 const ROLE_LABEL: Record<StaffRole, string> = {
@@ -99,6 +100,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
 
 function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void }) {
   const { me, signOut } = useStaff();
+  const { newCount } = useLiveOrders();
   const [accepting, setAccepting] = useState(true);
   const canManage = me.role === 'owner' || me.role === 'manager';
   return (
@@ -144,6 +146,13 @@ function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void 
                     {item.soon ? (
                       <span className="ml-auto text-[10.5px] font-semibold text-ink-faint">
                         {item.soon}
+                      </span>
+                    ) : item.href === '/orders' && newCount > 0 ? (
+                      <span
+                        className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-white tabular-nums"
+                        aria-label={`${newCount} new orders`}
+                      >
+                        {newCount}
                       </span>
                     ) : null}
                   </Link>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LayoutGrid, List, RefreshCw, Search } from 'lucide-react';
+import { Bell, LayoutGrid, List, RefreshCw, Search, Volume2, VolumeX } from 'lucide-react';
 import { ApiRequestError } from '@kfe/api-client';
 import {
   STATUS_LABEL,
@@ -30,6 +30,7 @@ import {
 } from '@kfe/ui';
 import { OrderCard, PaymentText, typeMeta } from '@/components/orders/order-card';
 import { OrderDrawer } from '@/components/orders/order-drawer';
+import { useLiveOrders } from '@/components/live-orders';
 import { useStaff } from '@/components/staff-provider';
 import { api } from '@/lib/api';
 import { timeIST, todayIST } from '@/lib/format';
@@ -51,10 +52,9 @@ const STATUS_TONE: Record<OrderStatus, Tone> = {
   cancelled: 'muted',
 };
 
-const POLL_MS = 10_000;
-
 export default function OrdersPage() {
   const { me } = useStaff();
+  const live = useLiveOrders();
   const canCancel = ['owner', 'manager', 'cashier'].includes(me.role);
   const canTakePayment = canCancel;
   const [view, setView] = useState<'board' | 'list'>('board');
@@ -83,12 +83,16 @@ export default function OrdersPage() {
     }
   }, [view, date]);
 
-  // Poll until live updates arrive in P1-10.
+  // Reload whenever the live connection reports a change (and on first load).
   useEffect(() => {
     void load();
-    const t = setInterval(() => void load(), POLL_MS);
+  }, [load, live.version]);
+
+  // Keep card ages ticking between changes.
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
-  }, [load]);
+  }, []);
 
   // Debounced search.
   useEffect(() => {
@@ -159,6 +163,21 @@ export default function OrdersPage() {
                 },
               ]}
             />
+            <Button
+              onClick={() => live.setSoundOn(!live.soundOn)}
+              aria-label={live.soundOn ? 'Turn off new-order sound' : 'Turn on new-order sound'}
+              title={live.soundOn ? 'Sound on for new orders' : 'Sound off'}
+            >
+              {live.soundOn ? <Volume2 /> : <VolumeX />}
+            </Button>
+            {live.notifyPermission === 'default' ? (
+              <Button
+                onClick={() => void live.askNotifyPermission()}
+                title="Show a desktop alert when a new order arrives while this tab is in the background"
+              >
+                <Bell /> Desktop alerts
+              </Button>
+            ) : null}
             <Button onClick={() => void load()} aria-label="Refresh">
               <RefreshCw />
             </Button>
@@ -210,7 +229,23 @@ export default function OrdersPage() {
             {error}
           </p>
         ) : (
-          <p className="text-[12.5px] text-ink-muted sm:ml-auto">Refreshes every 10 seconds</p>
+          <p className="flex items-center gap-1.5 text-[12.5px] text-ink-muted sm:ml-auto">
+            <span
+              className={cn(
+                'size-1.5 rounded-full',
+                live.connection === 'live'
+                  ? 'bg-success'
+                  : live.connection === 'connecting'
+                    ? 'bg-amber-500'
+                    : 'bg-danger',
+              )}
+            />
+            {live.connection === 'live'
+              ? 'Live — new orders appear instantly'
+              : live.connection === 'connecting'
+                ? 'Connecting…'
+                : 'Live updates paused — refreshing every minute'}
+          </p>
         )}
       </div>
 
