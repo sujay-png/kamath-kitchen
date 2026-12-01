@@ -1,14 +1,17 @@
 # Progress
 
 ## Now
-- Phase: P0 (pre-build). Waiting for client approval of `design/preview.html`.
-- Next task: P1-01 once design approved.
+
+- Phase: P1 (admin dashboard). Branch: feat/p1-01-monorepo-scaffold (not merged yet).
+- Next task: P1-02 design tokens + UI kit (apply pill feedback in Follow-ups), then P1-03 (needs Supabase project + connector).
 - In progress: —
 - Last reviewed sha: —
+- Dev: `pnpm install` · `pnpm dev` (admin :3000, API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
 - Blockers: Supabase project, Razorpay test keys, Meta WhatsApp Cloud API app + approved OTP template, client data export (products/customers/orders CSV).
 
 ## P1 — Admin dashboard (spec §5–7, §10–13)
-- [ ] P1-01 Monorepo scaffold: pnpm + Turborepo, apps/admin, apps/api, packages/{db,shared,ui,api-client}, TS strict, ESLint/Prettier, CI (lint+typecheck+test)
+
+- [x] P1-01 Monorepo scaffold: pnpm + Turborepo, apps/admin, apps/api, packages/{db,shared,ui,api-client}, TS strict, ESLint/Prettier, CI (lint+typecheck+test)
 - [ ] P1-02 Design tokens + base UI kit in packages/ui from design/preview.html (colors, type, buttons, chips, tags, cards, drawer, table)
 - [ ] P1-03 Prisma schema v1 (§5) + migrations + seed (sample menu) on Supabase
 - [ ] P1-04 API core: NestJS modules skeleton, Supabase JWT guard, roles guard, zod validation, Swagger → api-client generation
@@ -30,6 +33,7 @@
 - [ ] P1-20 Deploy: admin → Vercel, API → Railway, envs, Sentry; UAT with client
 
 ## P2 — Customer website (spec §8, §10–11)
+
 - [ ] P2-01 apps/storefront scaffold + SEO base
 - [ ] P2-02 Home, category, product (variant sheet), search
 - [ ] P2-03 Location/zone check, cart, coupons
@@ -41,6 +45,7 @@
 - [ ] P2-09 Customer Expo app (reuses api-client) + FCM push
 
 ## P3 — Delivery app (spec §9)
+
 - [ ] P3-01 apps/rider-app Expo scaffold, staff OTP login
 - [ ] P3-02 Assigned orders, navigation deep link, call customer
 - [ ] P3-03 Pickup/deliver with OTP, cash collected
@@ -48,9 +53,12 @@
 - [ ] P3-05 Auto/manual assignment, COD reconciliation report
 
 ## Follow-ups
+
 - UI polish (user feedback 2026-12-01): status/payment pills ("Paid", "COD ₹230") look generic/AI-made → use plain, quiet text treatments (e.g. muted label + coloured text, no tinted rounded pills); aim for the restraint of a mature commerce admin. Do during P1-02/P1-09.
 - Customer website + mobile design v2 NOT approved — redesign before P2 starts. Admin layout approved to build.
 
 ## Log
+
 2026-12-01 P0 — spec written (docs/BUILD_SPEC.md), design preview built (design/preview.html), agent handoff docs set up.
 2026-12-01 P0 — design v2: clean food-delivery-style website (desktop+mobile), checkout, tracking; admin orders/list/drawer, dashboard, menu, quick bill. Verify: open design/preview.html; direct links #!a-orders, #!s-menu&m (mobile), #!s-checkout.
+2026-12-01 P1-01 done — pnpm 11 + Turborepo monorepo; apps/admin (Next 16, Tailwind 4), apps/api (NestJS, /health, vitest+swc), packages/shared (money, order enums), stubs db/ui/api-client, CI. verify: pnpm lint && pnpm typecheck && pnpm test && pnpm build

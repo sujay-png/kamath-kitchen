@@ -3,21 +3,31 @@
 Format: `## D-NN <title> (YYYY-MM-DD)` + Decision / Why / Alternatives rejected. Keep each ≤5 lines.
 
 ## D-01 Scope & priority (2026-12-01)
+
 Custom system for one client: admin dashboard → customer website (then customer app) → delivery app. Not a SaaS clone.
 
 ## D-02 Stack (2026-12-01)
+
 Next.js (storefront, admin) on Vercel · NestJS API on Railway/Render · Supabase (Postgres, Auth, Realtime, Storage, Mumbai) · Prisma · Expo for apps · Razorpay · FCM push · Firebase RTDB for rider location only.
 Why: NestJS structure for 5 clients/roles; always-on API avoids serverless cold starts; Supabase cheapest/simplest at this scale.
 Rejected: Express (no structure), all-on-Vercel backend (no WebSockets/jobs), AWS (DevOps overhead), Firebase for orders realtime/auth (dual source of truth).
 
 ## D-03 OTP (2026-12-01)
+
 WhatsApp Cloud API OTP via Supabase Send SMS Hook. SMS fallback deferred (Firebase Phone Auth or 2Factor/Fast2SMS + DLT) — decide on real failure rates.
 
 ## D-04 Orders = invoices (2026-12-01)
+
 Single Order entity; invoice is a numbered document derived from it; payment recorded once on the order. Counter/POS bills are orders with channel=counter.
 
 ## D-05 Food order lifecycle (2026-12-01)
+
 new → preparing → ready → out_for_delivery → delivered | picked_up; cancelled. No package/shipment steps. One primary action per state.
 
 ## D-06 Visual design v2 (2026-12-01)
+
 `design/preview.html` (v2) is the reference; v1 archived in `design/archive/`. Inter, zinc neutrals, brand red #D7262E used only for primary actions/ADD. Website = single-kitchen menu page (category rail · item rows with photo + ADD · sticky cart), weight/portion picker sheet, one-page checkout, tracking. Admin = board-first Orders + side drawer, list view, dashboard, menu with inline variants, quick bill. No emoji, no decorative gradients, real food photos. Sample photos are Wikimedia Commons placeholders → replace with client photography. Status: awaiting client approval.
+
+## D-07 Tooling versions (2026-12-01)
+
+pnpm 11 (build scripts allowed via `allowBuilds` in pnpm-workspace.yaml), Node 24, TypeScript 6.0 (not 7: typescript-eslint supports <6.1), Next 16, Tailwind 4, Vitest everywhere (API uses unplugin-swc for decorator metadata). Packages are ESM with NodeNext + `.js` import suffixes; the API is CommonJS and loads them via Node's require(esm).
