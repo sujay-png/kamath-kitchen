@@ -430,3 +430,30 @@ describe('menu editing', () => {
     });
   });
 });
+
+describe('orders', () => {
+  const auth = async (user: string) => ({ Authorization: `Bearer ${await token(user)}` });
+
+  it('requires an address and phone for delivery orders', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/orders')
+      .set(await auth(STAFF_USER))
+      .send({
+        channel: 'phone',
+        fulfilment: 'delivery',
+        items: [{ variantId: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc', quantity: 1 }],
+      })
+      .expect(400);
+    const paths = res.body.details.map((d: { path: string }) => d.path);
+    expect(paths).toEqual(expect.arrayContaining(['address', 'customer.phone']));
+  });
+
+  it('rejects unknown actions', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/orders/cccccccc-cccc-4ccc-8ccc-cccccccccccc/actions')
+      .set(await auth(STAFF_USER))
+      .send({ action: 'teleport' })
+      .expect(400);
+    expect(res.body.code).toBe('validation_failed');
+  });
+});

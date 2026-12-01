@@ -8,6 +8,8 @@ import { ENV, loadEnv, type Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
 import { MenuController } from './menu/menu.controller.js';
 import { MenuService } from './menu/menu.service.js';
+import { OrdersController } from './orders/orders.controller.js';
+import { OrdersService } from './orders/orders.service.js';
 import { PrismaService } from './prisma/prisma.service.js';
 import { AuthAdmin } from './staff/auth-admin.js';
 import { StaffController } from './staff/staff.controller.js';
@@ -24,13 +26,20 @@ export class AppModule {
   static forRoot(env: Env = loadEnv()): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, StoreController, MenuController, StaffController],
+      controllers: [
+        HealthController,
+        StoreController,
+        MenuController,
+        StaffController,
+        OrdersController,
+      ],
       providers: [
         { provide: ENV, useValue: env },
         { provide: JWKS, useFactory: supabaseJwks, inject: [ENV] },
         PrismaService,
         TokenVerifier,
         MenuService,
+        OrdersService,
         StaffCache,
         AuthAdmin,
         StaffService,

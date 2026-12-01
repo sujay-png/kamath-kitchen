@@ -2,10 +2,10 @@
 
 ## Now
 
-- Phase: P1 (admin dashboard). Branches (stacked, not merged): p1-01 → … → p1-05 → feat/p1-06-pricing → feat/p1-07-menu.
-- Next task: P1-08 order domain (OrderService.transition, create order using priceOrder from @kfe/shared), then P1-09 Orders board on live data.
-- Owner kamathfoodadmin@gmail.com signs in fine. Run everything from the project folder: `pnpm dev` (admin :3000 + API :4000).
-- Staff invites need `SUPABASE_SECRET_KEY` in `apps/api/.env`.
+- Phase: P1 (admin dashboard). Branches (stacked, not merged): p1-01 → … → feat/p1-07-menu → feat/p1-08-orders (P1-08 + P1-09).
+- Next task: P1-10 realtime (replace 10s polling with Supabase Realtime + new-order sound), then P1-11 Quick bill UI (POST /v1/orders already exists).
+- Live order test: apps/api reproduces the full flow with a script that snapshots and restores counters/stock (see log 2026-12-01 P1-08). DB has 0 orders; next real order is #79, first invoice KFE-2627-00001.
+- Owner kamathfoodadmin@gmail.com. Run from project folder: `pnpm dev`. Invites need `SUPABASE_SECRET_KEY`.
 - In progress: —
 - Last reviewed sha: —
 - Dev: `pnpm install` · `pnpm dev` (admin :3000, API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
@@ -20,12 +20,12 @@
 - [x] P1-05 Staff auth in admin (email+password), role-based nav, staff management
 - [x] P1-06 Shared pricing/GST utils (packages/shared) + 100% unit tests
 - [x] P1-07 Menu: categories tree (drag order), products with variants, images (Supabase Storage), availability/sold-out, time slots
-- [ ] P1-08 Order domain: OrderService.transition state machine (§6) + OrderEvent + tests
-- [ ] P1-09 Orders workspace UI: live board, table view, filters, order drawer
+- [x] P1-08 Order domain: OrderService.transition state machine (§6) + OrderEvent + tests
+- [x] P1-09 Orders workspace UI: live board, table view, filters, order drawer
 - [ ] P1-10 Realtime: Supabase Realtime subscriptions, new-order sound + browser notification
 - [ ] P1-11 Quick bill (POS) + manual phone/WhatsApp orders, keyboard shortcuts
-- [ ] P1-12 Payments: record cash/UPI/card, COD collection on deliver, refunds stub
-- [ ] P1-13 Invoices: gapless FY numbering, PDF (A4) + thermal 80mm print CSS, KOT print, WhatsApp share link
+- [ ] P1-12 Payments: record cash/UPI/card ✅ (done in P1-08), COD collection on deliver ✅, refunds (cancelled paid orders log refundDuePaise) — remaining: refund flow
+- [ ] P1-13 Invoices: gapless FY numbering ✅ (assigned on accept, KFE-2627-00001), PDF (A4) + thermal 80mm print CSS, KOT print, WhatsApp share link
 - [ ] P1-14 Customers: list, profile, addresses
 - [ ] P1-15 Settings: store, checkout, delivery zones/fees, packaging, payments, invoice, notifications, hours
 - [ ] P1-16 Marketing: coupons, banners, storefront sections
@@ -73,3 +73,5 @@
 2026-12-01 P1-05 done — Admin: Supabase email+password login (/login), invite landing (/set-password), Next 16 proxy.ts redirects signed-out users (getClaims), StaffProvider loads /v1/me (no-access + offline screens), role-filtered nav + per-page access (ROLE_ACCESS in shared), sign out. API: GET/POST/PATCH /v1/staff (invite via Supabase admin, rules: only owners make/change owners, no self role/access change, keep ≥1 active owner), StaffCache invalidation. Settings index + Settings → Staff & roles page. 16 API tests. verify: pnpm test; run API + admin, visit /orders signed out → /login
 2026-12-01 P1-06 done — packages/shared/src/pricing.ts: priceOrder (tax-inclusive default, coupon spread across lines, CGST/SGST vs IGST, fee GST, round-off), evaluateCoupon, allocate; 22 tests, 100% coverage enforced in vitest.config. verify: pnpm -F @kfe/shared test
 2026-12-01 P1-07 done — API: POST/PUT /v1/menu/dishes (sizes create/update/delete in one transaction, unique slugs), PATCH /v1/menu/sizes/:id (sold-out/stock/price; cashiers allowed), categories create/update/reorder; GET /v1/menu returns categoryIds+hsnCode, archived hidden. Admin /menu: category rail (reorder, hide, rename, add), search + filters, per-size sold-out switches (optimistic), stock text, add/edit dish drawer with sizes editor, GST/HSN, remove (archive). Verified live in browser + DB. verify: pnpm -F @kfe/api test; /menu
+2026-12-01 P1-08 done — shared order-machine (actions accept/mark_ready/dispatch/hand_over/deliver/cancel, primaryAction, IST financial year, invoice format; 100% covered). API /v1/orders: list (board/list, search, counts), detail, create (counter/phone; stock reserve, customer upsert by phone, coupon rules, priceOrder, order no. + invoice counters), actions (optimistic lock, invoice on accept, rider on dispatch, cash collect on close, cancel restores stock), payments (part/full). order_items.position migration. Live flow test passed + data restored. verify: pnpm test; live script pattern in log
+2026-12-01 P1-09 done — Admin /orders: stats strip, board (cards with age meter, quiet payment text, one primary button; dispatch/collect open the panel), list view by day with search, order panel (progress, customer call/WhatsApp, items & bill, payments + record payment, activity, cancel with reason). Polls every 10s. Tested in browser with 4 temporary orders (removed). verify: /orders

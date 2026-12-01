@@ -1,6 +1,8 @@
 import {
   ApiErrorSchema,
   MeSchema,
+  OrderDetailSchema,
+  OrderListSchema,
   MenuCategorySchema,
   MenuProductSchema,
   MenuVariantSchema,
@@ -11,7 +13,12 @@ import {
   type CategoryInput,
   type CategoryPatch,
   type DishInput,
+  type CreateOrder,
   type InviteStaff,
+  type OrderActionInput,
+  type OrderDetail,
+  type OrderList,
+  type RecordPayment,
   type MenuCategory,
   type MenuProduct,
   type MenuVariant,
@@ -117,6 +124,28 @@ export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClie
           body: JSON.stringify({ ids }),
         });
       },
+    },
+    orders: {
+      list: (
+        q: { view?: 'board' | 'list'; date?: string; status?: string; q?: string } = {},
+      ): Promise<OrderList> => {
+        const p = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]);
+        return request(`/v1/orders${p.size ? `?${p}` : ''}`, OrderListSchema);
+      },
+      get: (id: string): Promise<OrderDetail> =>
+        request(`/v1/orders/${encodeURIComponent(id)}`, OrderDetailSchema),
+      create: (body: CreateOrder): Promise<OrderDetail> =>
+        request('/v1/orders', OrderDetailSchema, { method: 'POST', body: JSON.stringify(body) }),
+      act: (id: string, body: OrderActionInput): Promise<OrderDetail> =>
+        request(`/v1/orders/${encodeURIComponent(id)}/actions`, OrderDetailSchema, {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
+      pay: (id: string, body: RecordPayment): Promise<OrderDetail> =>
+        request(`/v1/orders/${encodeURIComponent(id)}/payments`, OrderDetailSchema, {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
     },
     staff: {
       list: async (): Promise<StaffMember[]> => (await request('/v1/staff', StaffListSchema)).staff,

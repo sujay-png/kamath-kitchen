@@ -416,6 +416,8 @@ model OrderItem {
   hsnCode        String? @map("hsn_code")
   discountPaise  Int     @default(0) @map("discount_paise")
   lineTotalPaise Int     @map("line_total_paise")
+  /// Order the items were entered in
+  position       Int     @default(0)
   note           String?
 
   order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)

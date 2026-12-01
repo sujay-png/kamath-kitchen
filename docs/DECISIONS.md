@@ -56,3 +56,7 @@ Admin uses @supabase/ssr cookies; `src/proxy.ts` (Next 16's renamed middleware) 
 ## D-13 Pricing & menu rules (2026-12-01)
 
 Menu prices include GST (5% default, HSN/SAC 996331). Coupons apply to items only, spread across lines so GST is on the discounted value; fees carry their own GST rate (0 by default). `priceOrder` in packages/shared is the only pricing code — the API is authoritative, clients only preview. Removing a dish archives it (orders keep name/price snapshots); removing a size deletes it. Cashiers may flip sold-out/stock; only managers/owners edit dishes and categories.
+
+## D-14 Order handling rules (2026-12-01)
+
+Invoice number is given when an order is accepted (counter bills: at creation) from a per-FY counter in the same transaction, so numbers are gapless. Stock is reserved when the order is created and returned on cancel. Cancel needs a reason and is allowed until the food leaves; a paid cancelled order records refundDuePaise (refund flow pending). Status changes use an optimistic lock (update where status = previous) so two staff clicking at once cannot double-move an order. Kitchen role may move orders but not cancel, create or take money.
