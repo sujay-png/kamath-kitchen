@@ -31,3 +31,7 @@ new → preparing → ready → out_for_delivery → delivered | picked_up; canc
 ## D-07 Tooling versions (2026-12-01)
 
 pnpm 11 (build scripts allowed via `allowBuilds` in pnpm-workspace.yaml), Node 24, TypeScript 6.0 (not 7: typescript-eslint supports <6.1), Next 16, Tailwind 4, Vitest everywhere (API uses unplugin-swc for decorator metadata). Packages are ESM with NodeNext + `.js` import suffixes; the API is CommonJS and loads them via Node's require(esm).
+
+## D-08 Supabase project (2026-12-01)
+
+Project `kamath-food-express`, ref `pfymhalgenovbfzfnhcp`, region ap-south-1 (Mumbai), Postgres 17, org `kamathfoodexpress` (Free plan). Old Tokyo project `thpfrijuxfliacqaykhx` was empty → paused; owner deletes it from the dashboard. Agents with the Supabase connector use this ref; keys go only in local `.env` files.

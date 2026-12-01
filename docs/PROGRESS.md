@@ -7,7 +7,7 @@
 - In progress: —
 - Last reviewed sha: —
 - Dev: `pnpm install` · `pnpm dev` (admin :3000, API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
-- Blockers: Supabase project, Razorpay test keys, Meta WhatsApp Cloud API app + approved OTP template, client data export (products/customers/orders CSV).
+- Blockers: Razorpay test keys, Meta WhatsApp Cloud API app + approved OTP template, client data export (products/customers/orders CSV).
 
 ## P1 — Admin dashboard (spec §5–7, §10–13)
 
