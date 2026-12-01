@@ -2,7 +2,7 @@
 
 ## Now
 
-- Phase: P1 (admin dashboard). Branches (stacked, not merged): p1-01 → … → feat/p1-07-menu → feat/p1-08-orders (P1-08 + P1-09).
+- Phase: P1 (admin dashboard). All work through P1-09 is on `main` (fast-forwarded 2026-12-01). New tasks: branch off `main` as `feat/p1-xx-name`.
 - Next task: P1-10 realtime (replace 10s polling with Supabase Realtime + new-order sound), then P1-11 Quick bill UI (POST /v1/orders already exists).
 - Live order test: apps/api reproduces the full flow with a script that snapshots and restores counters/stock (see log 2026-12-01 P1-08). DB has 0 orders; next real order is #79, first invoice KFE-2627-00001.
 - Owner kamathfoodadmin@gmail.com. Run from project folder: `pnpm dev`. Invites need `SUPABASE_SECRET_KEY`.
@@ -75,3 +75,4 @@
 2026-12-01 P1-07 done — API: POST/PUT /v1/menu/dishes (sizes create/update/delete in one transaction, unique slugs), PATCH /v1/menu/sizes/:id (sold-out/stock/price; cashiers allowed), categories create/update/reorder; GET /v1/menu returns categoryIds+hsnCode, archived hidden. Admin /menu: category rail (reorder, hide, rename, add), search + filters, per-size sold-out switches (optimistic), stock text, add/edit dish drawer with sizes editor, GST/HSN, remove (archive). Verified live in browser + DB. verify: pnpm -F @kfe/api test; /menu
 2026-12-01 P1-08 done — shared order-machine (actions accept/mark_ready/dispatch/hand_over/deliver/cancel, primaryAction, IST financial year, invoice format; 100% covered). API /v1/orders: list (board/list, search, counts), detail, create (counter/phone; stock reserve, customer upsert by phone, coupon rules, priceOrder, order no. + invoice counters), actions (optimistic lock, invoice on accept, rider on dispatch, cash collect on close, cancel restores stock), payments (part/full). order_items.position migration. Live flow test passed + data restored. verify: pnpm test; live script pattern in log
 2026-12-01 P1-09 done — Admin /orders: stats strip, board (cards with age meter, quiet payment text, one primary button; dispatch/collect open the panel), list view by day with search, order panel (progress, customer call/WhatsApp, items & bill, payments + record payment, activity, cancel with reason). Polls every 10s. Tested in browser with 4 temporary orders (removed). verify: /orders
+2026-12-01 merge — main fast-forwarded to feat/p1-08-orders (P1-01…P1-09); lint/typecheck/63 tests/build green on main.
