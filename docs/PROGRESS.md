@@ -1,0 +1,56 @@
+# Progress
+
+## Now
+- Phase: P0 (pre-build). Waiting for client approval of `design/preview.html`.
+- Next task: P1-01 once design approved.
+- In progress: —
+- Last reviewed sha: —
+- Blockers: Supabase project, Razorpay test keys, Meta WhatsApp Cloud API app + approved OTP template, client data export (products/customers/orders CSV).
+
+## P1 — Admin dashboard (spec §5–7, §10–13)
+- [ ] P1-01 Monorepo scaffold: pnpm + Turborepo, apps/admin, apps/api, packages/{db,shared,ui,api-client}, TS strict, ESLint/Prettier, CI (lint+typecheck+test)
+- [ ] P1-02 Design tokens + base UI kit in packages/ui from design/preview.html (colors, type, buttons, chips, tags, cards, drawer, table)
+- [ ] P1-03 Prisma schema v1 (§5) + migrations + seed (sample menu) on Supabase
+- [ ] P1-04 API core: NestJS modules skeleton, Supabase JWT guard, roles guard, zod validation, Swagger → api-client generation
+- [ ] P1-05 Staff auth in admin (email+password), role-based nav, staff management
+- [ ] P1-06 Shared pricing/GST utils (packages/shared) + 100% unit tests
+- [ ] P1-07 Menu: categories tree (drag order), products with variants, images (Supabase Storage), availability/sold-out, time slots
+- [ ] P1-08 Order domain: OrderService.transition state machine (§6) + OrderEvent + tests
+- [ ] P1-09 Orders workspace UI: live board, table view, filters, order drawer
+- [ ] P1-10 Realtime: Supabase Realtime subscriptions, new-order sound + browser notification
+- [ ] P1-11 Quick bill (POS) + manual phone/WhatsApp orders, keyboard shortcuts
+- [ ] P1-12 Payments: record cash/UPI/card, COD collection on deliver, refunds stub
+- [ ] P1-13 Invoices: gapless FY numbering, PDF (A4) + thermal 80mm print CSS, KOT print, WhatsApp share link
+- [ ] P1-14 Customers: list, profile, addresses
+- [ ] P1-15 Settings: store, checkout, delivery zones/fees, packaging, payments, invoice, notifications, hours
+- [ ] P1-16 Marketing: coupons, banners, storefront sections
+- [ ] P1-17 Dashboard KPIs + sales chart + top dishes + low stock
+- [ ] P1-18 Reports: orders, items, daily sales, payments, GST (CSV/XLSX/PDF via BullMQ)
+- [ ] P1-19 Legacy import script (dedupe products → variants, review CSV first)
+- [ ] P1-20 Deploy: admin → Vercel, API → Railway, envs, Sentry; UAT with client
+
+## P2 — Customer website (spec §8, §10–11)
+- [ ] P2-01 apps/storefront scaffold + SEO base
+- [ ] P2-02 Home, category, product (variant sheet), search
+- [ ] P2-03 Location/zone check, cart, coupons
+- [ ] P2-04 WhatsApp OTP login (Supabase Send SMS Hook → API → Meta)
+- [ ] P2-05 Checkout: address (form + map pin), COD + Razorpay (webhook source of truth)
+- [ ] P2-06 Order tracking page (realtime), invoice download, cancel rules
+- [ ] P2-07 WhatsApp order notifications (templates, BullMQ)
+- [ ] P2-08 Account: orders, addresses, reorder
+- [ ] P2-09 Customer Expo app (reuses api-client) + FCM push
+
+## P3 — Delivery app (spec §9)
+- [ ] P3-01 apps/rider-app Expo scaffold, staff OTP login
+- [ ] P3-02 Assigned orders, navigation deep link, call customer
+- [ ] P3-03 Pickup/deliver with OTP, cash collected
+- [ ] P3-04 Live location → Firebase RTDB; admin live map; customer tracking map
+- [ ] P3-05 Auto/manual assignment, COD reconciliation report
+
+## Follow-ups
+- UI polish (user feedback 2026-12-01): status/payment pills ("Paid", "COD ₹230") look generic/AI-made → use plain, quiet text treatments (e.g. muted label + coloured text, no tinted rounded pills); aim for the restraint of a mature commerce admin. Do during P1-02/P1-09.
+- Customer website + mobile design v2 NOT approved — redesign before P2 starts. Admin layout approved to build.
+
+## Log
+2026-12-01 P0 — spec written (docs/BUILD_SPEC.md), design preview built (design/preview.html), agent handoff docs set up.
+2026-12-01 P0 — design v2: clean food-delivery-style website (desktop+mobile), checkout, tracking; admin orders/list/drawer, dashboard, menu, quick bill. Verify: open design/preview.html; direct links #!a-orders, #!s-menu&m (mobile), #!s-checkout.
