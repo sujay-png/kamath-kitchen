@@ -39,3 +39,7 @@ Project `kamath-food-express`, ref `pfymhalgenovbfzfnhcp`, region ap-south-1 (Mu
 ## D-09 UI kit rules (2026-12-01)
 
 Corners: buttons/inputs 8px, cards/tables/panels/dialogs 10px — never larger (user rule). Status and payment are quiet coloured text (optional 6px dot), never tinted rounded pills (user feedback). Brand red only for the single primary action on a screen. Icons: lucide-react. Components live in `packages/ui`; check `/ui` in the admin before adding new patterns.
+
+## D-10 Database conventions (2026-12-01)
+
+Prisma 7 (`prisma-client` generator, ESM, driver adapter `@prisma/adapter-pg`); client output gitignored, built by `pnpm -F @kfe/db build`. Migrations are SQL files in `packages/db/prisma/migrations`, generated with `prisma migrate diff` and applied through the Supabase connector (no DB password in agent hands). RLS on, no policies: only the API (table owner) reads/writes; add narrow read policies when Realtime needs them. Money in paise, GST in basis points, times-of-day in minutes.

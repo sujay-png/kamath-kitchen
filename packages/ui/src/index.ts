@@ -1,5 +1,5 @@
 export { cn } from './cn.js';
-export { Button, IconButton, type ButtonProps } from './components/button.js';
+export { Button, IconButton, buttonClass, type ButtonProps } from './components/button.js';
 export { Status, Meta, type Tone } from './components/status.js';
 export { Input, Kbd, type InputProps } from './components/field.js';
 export { Switch, type SwitchProps } from './components/switch.js';

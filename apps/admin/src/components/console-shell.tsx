@@ -1,0 +1,166 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Bell, Menu as MenuIcon, Plus, Search, X } from 'lucide-react';
+import { IconButton, Input, Kbd, Switch, buttonClass, cn } from '@kfe/ui';
+import { NAV, titleFor } from '@/lib/nav';
+
+export function ConsoleShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const [mobileNav, setMobileNav] = useState(false);
+
+  // Close the mobile menu after navigating.
+  useEffect(() => setMobileNav(false), [pathname]);
+
+  return (
+    <div className="min-h-dvh lg:grid lg:grid-cols-[232px_minmax(0,1fr)]">
+      {/* Sidebar — fixed on large screens, slide-over on small */}
+      <div
+        className={cn(
+          'fixed inset-0 z-40 bg-zinc-900/30 lg:hidden',
+          mobileNav ? 'block' : 'hidden',
+        )}
+        onClick={() => setMobileNav(false)}
+        aria-hidden
+      />
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 w-[232px] border-r border-line bg-surface transition-transform lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0',
+          mobileNav ? 'translate-x-0' : '-translate-x-full',
+        )}
+      >
+        <Sidebar pathname={pathname} onClose={() => setMobileNav(false)} />
+      </aside>
+
+      <div className="min-w-0">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur lg:px-6">
+          <IconButton label="Open menu" className="lg:hidden" onClick={() => setMobileNav(true)}>
+            <MenuIcon />
+          </IconButton>
+          <span className="text-[13px] font-semibold text-ink">{titleFor(pathname)}</span>
+          <Input
+            leading={<Search />}
+            placeholder="Search orders, customers, dishes"
+            trailing={<Kbd>Ctrl K</Kbd>}
+            wrapperClassName="ml-auto hidden w-80 md:flex"
+            aria-label="Search"
+          />
+          <IconButton label="Notifications" className="ml-auto md:ml-0">
+            <Bell />
+          </IconButton>
+          <Link href="/quick-bill" className={buttonClass({ variant: 'primary' })}>
+            <Plus /> New bill
+            <Kbd className="hidden border-white/30 bg-transparent text-white sm:inline-grid">
+              F2
+            </Kbd>
+          </Link>
+        </header>
+        <main className="px-4 py-6 lg:px-6">{children}</main>
+      </div>
+      <GlobalShortcuts />
+    </div>
+  );
+}
+
+function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void }) {
+  const [accepting, setAccepting] = useState(true);
+  return (
+    <nav className="flex h-full flex-col px-2.5 py-3.5" aria-label="Main">
+      <div className="mb-2.5 flex items-center gap-2.5 border-b border-line-subtle px-2 pb-3.5">
+        <div className="grid size-8 shrink-0 place-items-center rounded-md bg-brand text-[15px] font-extrabold text-white">
+          K
+        </div>
+        <div className="min-w-0 leading-tight">
+          <p className="truncate text-[13.5px] font-bold">Kamath Food Express</p>
+          <p className="text-xs text-ink-muted">Chitra Junction</p>
+        </div>
+        <IconButton label="Close menu" className="ml-auto lg:hidden" onClick={onClose}>
+          <X />
+        </IconButton>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {NAV.map((group, gi) => (
+          <div key={gi}>
+            {group.section ? (
+              <p className="px-2.5 pt-3 pb-1.5 text-[11px] font-semibold tracking-wider text-ink-faint uppercase">
+                {group.section}
+              </p>
+            ) : null}
+            {group.items.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(item.href + '/');
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-medium text-ink-soft transition-colors hover:bg-sunken',
+                    active && 'bg-sunken font-semibold text-ink',
+                  )}
+                >
+                  <Icon className={cn('size-[18px]', active && 'text-brand')} />
+                  {item.label}
+                  {item.soon ? (
+                    <span className="ml-auto text-[10.5px] font-semibold text-ink-faint">
+                      {item.soon}
+                    </span>
+                  ) : null}
+                </Link>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-2 border-t border-line-subtle pt-2.5">
+        <div className="flex items-center gap-2.5 rounded-lg border border-line px-3 py-2.5">
+          <div className="min-w-0">
+            <p
+              className={cn(
+                'text-[13px] font-semibold',
+                accepting ? 'text-success' : 'text-ink-muted',
+              )}
+            >
+              {accepting ? 'Accepting orders' : 'Paused'}
+            </p>
+            <p className="text-xs text-ink-muted">Closes 9:30 PM</p>
+          </div>
+          <Switch
+            className="ml-auto"
+            checked={accepting}
+            onCheckedChange={setAccepting}
+            label="Accepting orders"
+          />
+        </div>
+        <div className="flex items-center gap-2.5 px-2 pt-3 pb-1">
+          <div className="grid size-8 place-items-center rounded-full bg-sunken text-[11.5px] font-bold text-ink-soft">
+            SK
+          </div>
+          <div className="leading-tight">
+            <p className="text-[13px] font-semibold">Store manager</p>
+            <p className="text-xs text-ink-muted">Sign-in arrives in P1-05</p>
+          </div>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+/** F2 opens Quick bill from anywhere in the console. */
+function GlobalShortcuts() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'F2') {
+        e.preventDefault();
+        window.location.assign('/quick-bill');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return null;
+}

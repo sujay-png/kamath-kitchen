@@ -22,6 +22,29 @@ export type ButtonProps = ComponentProps<'button'> & {
   loading?: boolean;
 };
 
+/** Button styling for non-button elements, e.g. a Next.js <Link> that should look like a button. */
+export function buttonClass({
+  variant = 'secondary',
+  size = 'md',
+  block,
+  className,
+}: {
+  variant?: keyof typeof variants;
+  size?: keyof typeof sizes;
+  block?: boolean;
+  className?: string;
+} = {}): string {
+  return cn(
+    'inline-flex items-center justify-center border font-semibold whitespace-nowrap transition-colors select-none',
+    'disabled:cursor-not-allowed disabled:opacity-50',
+    '[&_svg]:size-4 [&_svg]:shrink-0',
+    variants[variant],
+    sizes[size],
+    block && 'w-full',
+    className,
+  );
+}
+
 export function Button({
   variant = 'secondary',
   size = 'md',
@@ -38,15 +61,7 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(
-        'inline-flex items-center justify-center border font-semibold whitespace-nowrap transition-colors select-none',
-        'disabled:cursor-not-allowed disabled:opacity-50',
-        '[&_svg]:size-4 [&_svg]:shrink-0',
-        variants[variant],
-        sizes[size],
-        block && 'w-full',
-        className,
-      )}
+      className={buttonClass({ variant, size, block, className })}
       {...rest}
     >
       {loading ? <Spinner /> : null}

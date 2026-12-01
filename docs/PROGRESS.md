@@ -2,8 +2,9 @@
 
 ## Now
 
-- Phase: P1 (admin dashboard). Branches (stacked, not merged): feat/p1-01-monorepo-scaffold → feat/p1-02-ui-kit.
-- Next task: P1-03 Prisma schema v1 on Supabase project `pfymhalgenovbfzfnhcp` (Mumbai, see D-08).
+- Phase: P1 (admin dashboard). Branches (stacked, not merged): feat/p1-01-monorepo-scaffold → feat/p1-02-ui-kit → feat/p1-03-db-schema.
+- Next task: P1-04 API core (Prisma via @kfe/db, Supabase JWT guard, roles, zod, Swagger). Needs `DATABASE_URL` in `apps/api/.env` (owner pastes it; never commit).
+- Admin console shell is live: sidebar, top bar, all routes (Orders board layout, others show "Built in P1-xx"). Pages get real data task by task.
 - In progress: —
 - Last reviewed sha: —
 - Dev: `pnpm install` · `pnpm dev` (admin :3000, API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
@@ -13,7 +14,7 @@
 
 - [x] P1-01 Monorepo scaffold: pnpm + Turborepo, apps/admin, apps/api, packages/{db,shared,ui,api-client}, TS strict, ESLint/Prettier, CI (lint+typecheck+test)
 - [x] P1-02 Design tokens + base UI kit in packages/ui from design/preview.html (colors, type, buttons, chips, tags, cards, drawer, table)
-- [ ] P1-03 Prisma schema v1 (§5) + migrations + seed (sample menu) on Supabase
+- [x] P1-03 Prisma schema v1 (§5) + migrations + seed (sample menu) on Supabase
 - [ ] P1-04 API core: NestJS modules skeleton, Supabase JWT guard, roles guard, zod validation, Swagger → api-client generation
 - [ ] P1-05 Staff auth in admin (email+password), role-based nav, staff management
 - [ ] P1-06 Shared pricing/GST utils (packages/shared) + 100% unit tests
@@ -62,3 +63,4 @@
 2026-12-01 P0 — design v2: clean food-delivery-style website (desktop+mobile), checkout, tracking; admin orders/list/drawer, dashboard, menu, quick bill. Verify: open design/preview.html; direct links #!a-orders, #!s-menu&m (mobile), #!s-checkout.
 2026-12-01 P1-01 done — pnpm 11 + Turborepo monorepo; apps/admin (Next 16, Tailwind 4), apps/api (NestJS, /health, vitest+swc), packages/shared (money, order enums), stubs db/ui/api-client, CI. verify: pnpm lint && pnpm typecheck && pnpm test && pnpm build
 2026-12-01 P1-02 done — packages/ui: Tailwind 4 tokens (src/tokens.css), Button/IconButton, quiet Status + Meta (replaces tinted pills), Input/Kbd, Switch, Segmented, Card/PageHeader/EmptyState, Table, Drawer (<dialog>), Money, VegMark, Meter; 6 tests. Admin showcase at /ui. verify: pnpm -F @kfe/ui test && pnpm build, then pnpm -F @kfe/admin dev → http://localhost:3000/ui
+2026-12-01 P1-03 done — Prisma 7 schema (15 tables, enums, paise/bps conventions), migrations init + enable_rls + fk_indexes applied to Supabase pfymhalgenovbfzfnhcp via connector, idempotent seed.sql (store, 5 categories, 17 dishes, 27 sizes, KFE100, order counter 78). Advisors: only intentional "RLS no policy" notes. Also: admin console shell + routes. verify: pnpm -F @kfe/db build; Supabase list_tables; pnpm -F @kfe/admin dev → /orders
