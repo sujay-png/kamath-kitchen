@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MessageCircle, Phone } from 'lucide-react';
+import { MessageCircle, Phone, Printer } from 'lucide-react';
 import { ApiRequestError } from '@kfe/api-client';
 import {
   ACTION_LABEL,
@@ -161,6 +161,12 @@ export function OrderDrawer({
             </>
           ) : (
             <>
+              <Button
+                onClick={() => window.open(`/print/${o.id}?kind=combined&auto=1`, '_blank')}
+                title="Kitchen ticket + bill on the thermal printer. More layouts on the print page."
+              >
+                <Printer /> Print
+              </Button>
               {canCancelNow ? (
                 <Button variant="ghost" onClick={() => setCancelling(true)}>
                   Cancel order

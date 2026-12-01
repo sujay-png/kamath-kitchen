@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import {
   CreateOrderSchema,
   OrderActionInputSchema,
   OrderListQuerySchema,
+  PrintedSchema,
   RecordPaymentSchema,
   type OrderDetail,
   type OrderList,
@@ -54,6 +55,17 @@ export class OrdersController {
     @Body(new ZodPipe(OrderActionInputSchema)) body: z.output<typeof OrderActionInputSchema>,
   ): Promise<OrderDetail> {
     return this.orders.act(staff, id, body);
+  }
+
+  /** POST /v1/orders/:id/printed { kind } — audit trail for kitchen tickets and bills. */
+  @Post(':id/printed')
+  @HttpCode(204)
+  async printed(
+    @CurrentStaff() staff: StaffPrincipal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodPipe(PrintedSchema)) body: z.output<typeof PrintedSchema>,
+  ): Promise<void> {
+    await this.orders.markPrinted(staff, id, body.kind);
   }
 
   /** POST /v1/orders/:id/payments { mode, amountPaise? } */

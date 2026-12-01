@@ -2,10 +2,10 @@
 
 ## Now
 
-- Phase: P1 (admin dashboard). `main` has P1-01…P1-10; P1-11 on branch feat/p1-11-quick-bill (not merged yet).
-- Next task: P1-13 printing (KOT + thermal 80mm invoice + A4 PDF) — numbering already done; then P1-14 Customers, P1-15 Settings.
-- DB has 0 orders; next real order #79, first invoice KFE-2627-00001. Owner kamathfoodadmin@gmail.com. Run: `pnpm dev` from the project folder. Invites need `SUPABASE_SECRET_KEY`.
-- Owner to-do in Supabase dashboard: Authentication → turn on leaked-password protection.
+- Phase: P1 (admin dashboard). `main` has P1-01…P1-11; P1-13 on branch feat/p1-13-printing (not merged yet).
+- Next task: P1-15 Settings (store details incl. GSTIN/FSSAI/phone — printed on bills; delivery fee rules used by Quick bill), then P1-14 Customers, P1-12 refunds.
+- DB has 0 orders; next real order #79, first invoice KFE-2627-00001. Owner kamathfoodadmin@gmail.com. Run: `pnpm dev` from the project folder; if API changes don't show up, restart `pnpm dev` (nest watch can serve a stale build).
+- Owner to-do: Supabase → Authentication → leaked-password protection; add GSTIN/FSSAI/phone once Settings exists.
 - In progress: —
 - Last reviewed sha: —
 - Dev: `pnpm install` · `pnpm dev` (admin :3000, API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
@@ -25,7 +25,7 @@
 - [x] P1-10 Realtime: Supabase Realtime subscriptions, new-order sound + browser notification
 - [x] P1-11 Quick bill (POS) + manual phone/WhatsApp orders, keyboard shortcuts
 - [ ] P1-12 Payments: record cash/UPI/card ✅ (done in P1-08), COD collection on deliver ✅, refunds (cancelled paid orders log refundDuePaise) — remaining: refund flow
-- [ ] P1-13 Invoices: gapless FY numbering ✅ (assigned on accept, KFE-2627-00001), PDF (A4) + thermal 80mm print CSS, KOT print, WhatsApp share link
+- [x] P1-13 Invoices: gapless FY numbering, kitchen ticket + bill on one 80mm slip with tear line (client request), 80mm bill, A4 tax invoice / PDF, print audit trail
 - [ ] P1-14 Customers: list, profile, addresses
 - [ ] P1-15 Settings: store, checkout, delivery zones/fees, packaging, payments, invoice, notifications, hours
 - [ ] P1-16 Marketing: coupons, banners, storefront sections
@@ -83,3 +83,4 @@
 2026-12-01 merge — main fast-forwarded to feat/p1-08-orders (P1-01…P1-09); lint/typecheck/63 tests/build green on main.
 2026-12-01 P1-10 done — migration orders_realtime: private.is_store_staff() + SELECT policy on orders for active staff, orders added to supabase_realtime publication (anon gets [] via REST; helper not exposed). Admin LiveOrdersProvider: Realtime postgres_changes on orders (store filter) → debounced refetch from API, chime (Web Audio) + desktop notification for new orders, sidebar badge with new-order count, live/connecting/offline indicator, 60s fallback poll, sound toggle saved per browser. Orders page reloads on change (no 10s polling). Tested: server-created order appeared without reload + chime; server-side accept moved card to Preparing; test data removed. verify: /orders shows "Live"
 2026-12-01 P1-11 done — Admin /quick-bill: dish tiles from live menu (search with Enter-to-add, category chips, inline size picker, sold-out/low-stock, in-bill counts), bill panel (Counter / Phone·Pickup / Phone·Delivery, phone+name, address for delivery, qty steppers, auto delivery fee editable, GST preview via shared priceOrder, coupon + kitchen note, Cash/UPI/Card/Pay later, send-straight-to-kitchen switch), save via POST /v1/orders (Ctrl+Enter), field errors from API, hold/resume bills (browser storage, max 10). Bug found in test and fixed: switching order type now resets payment default (phone = Pay later). Tested in browser: delivery #79 ₹360 + counter #80 ₹60 saved with invoices, appeared live on board; test data removed. verify: /quick-bill
+2026-12-01 P1-13 done — /print/[id]?kind=combined|receipt|kot|invoice&auto=1 (browser print, 80mm @page or A4). Combined = kitchen ticket (big order no., type, items, notes, no prices) + dashed ✂ tear line + customer bill (store header, invoice no., items, totals, GST 5% split CGST/SGST, payment line) — requested by client so the top can be torn off for the kitchen. A4: HSN/SAC, taxable/GST per line, tax summary by rate, amount in words (shared words.ts, Indian lakh/crore, 100% covered). "Tax Invoice" title only when store GSTIN is set. API: order lines now include discount/taxRateBps/hsnCode; POST /v1/orders/:id/printed logs a "printed" event and stamps kotPrintedAt. Print button in order panel; Quick bill "Print after saving" switch (opens tab on click to avoid popup blockers) + reprint link. Tested in browser with a temp order (removed). verify: open any order → Print

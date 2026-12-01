@@ -138,6 +138,7 @@ export const OrderDetailSchema = OrderSummarySchema.extend({
   cancelReason: z.string().nullable(),
   riderPhone: z.string().nullable(),
   couponCode: z.string().nullable(),
+  kotPrintedAt: z.string().nullable(),
   lines: z.array(
     z.object({
       id: z.string().uuid(),
@@ -146,6 +147,9 @@ export const OrderDetailSchema = OrderSummarySchema.extend({
       quantity: z.number().int(),
       unitPricePaise: z.number().int(),
       lineTotalPaise: z.number().int(),
+      discountPaise: z.number().int(),
+      taxRateBps: z.number().int(),
+      hsnCode: z.string().nullable(),
       note: z.string().nullable(),
     }),
   ),
@@ -182,6 +186,10 @@ export const OrderDetailSchema = OrderSummarySchema.extend({
   ),
 });
 export type OrderDetail = z.infer<typeof OrderDetailSchema>;
+
+export const PrintKindSchema = z.enum(['kot', 'receipt', 'invoice']);
+export type PrintKind = z.infer<typeof PrintKindSchema>;
+export const PrintedSchema = z.object({ kind: PrintKindSchema });
 
 export const OrderListQuerySchema = z.object({
   /** board: everything not finished + today's finished · list: one day */

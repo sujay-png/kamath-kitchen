@@ -41,6 +41,7 @@ type Held = { id: string; at: string; label: string; draft: Draft };
 const DEFAULT_FEE_PAISE = 3000;
 const FREE_DELIVERY_ABOVE_PAISE = 49_900;
 const HELD_KEY = 'kfe.heldBills';
+const PRINT_KEY = 'kfe.printAfterSave';
 
 const emptyDraft = (kind: Kind = 'takeaway'): Draft => ({
   kind,
@@ -78,7 +79,9 @@ export default function QuickBillPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [printAfterSave, setPrintAfterSave] = useState(true);
   const [saved, setSaved] = useState<{
+    id: string;
     number: number;
     invoice: string | null;
     total: number;
@@ -97,6 +100,7 @@ export default function QuickBillPage() {
 
   useEffect(() => {
     void loadMenu();
+    setPrintAfterSave(localStorage.getItem(PRINT_KEY) !== 'off');
     try {
       setHeld(JSON.parse(localStorage.getItem(HELD_KEY) ?? '[]') as Held[]);
     } catch {
@@ -167,6 +171,8 @@ export default function QuickBillPage() {
     setSaving(true);
     setError(null);
     setErrors({});
+    // Open the print tab now, while the click still counts as the user's action (popup blockers).
+    const printTab = printAfterSave ? window.open('', '_blank') : null;
     try {
       const o = await api.orders.create({
         channel: d.kind === 'takeaway' ? 'counter' : 'phone',
@@ -191,11 +197,13 @@ export default function QuickBillPage() {
         ...(d.pay !== 'later' ? { payment: { mode: d.pay } } : {}),
         startPreparing: d.toKitchen,
       });
-      setSaved({ number: o.number, invoice: o.invoiceNumber, total: o.totalPaise });
+      setSaved({ id: o.id, number: o.number, invoice: o.invoiceNumber, total: o.totalPaise });
+      if (printTab) printTab.location.href = `/print/${o.id}?kind=combined&auto=1`;
       setD(emptyDraft(d.kind));
       void loadMenu(); // stock changed
       searchRef.current?.focus();
     } catch (e) {
+      printTab?.close();
       if (
         e instanceof ApiRequestError &&
         e.code === 'validation_failed' &&
@@ -215,7 +223,7 @@ export default function QuickBillPage() {
     } finally {
       setSaving(false);
     }
-  }, [d, delivery, feePaise, loadMenu, saving]);
+  }, [d, delivery, feePaise, loadMenu, saving, printAfterSave]);
 
   function hold() {
     if (!d.lines.length) return;
@@ -494,6 +502,23 @@ export default function QuickBillPage() {
               />
             </label>
 
+            <label className="mt-2 flex items-center justify-between text-[13px]">
+              <span>
+                <span className="font-semibold">Print after saving</span>
+                <span className="block text-xs text-ink-muted">
+                  Kitchen ticket + bill on one slip, with a tear line
+                </span>
+              </span>
+              <Switch
+                checked={printAfterSave}
+                onCheckedChange={(v) => {
+                  setPrintAfterSave(v);
+                  localStorage.setItem(PRINT_KEY, v ? 'on' : 'off');
+                }}
+                label="Print after saving"
+              />
+            </label>
+
             {error ? (
               <p role="alert" className="mt-3 text-[13px] font-medium text-danger">
                 {error}
@@ -507,7 +532,15 @@ export default function QuickBillPage() {
                 <CheckCircle2 className="size-4" />
                 Order #{saved.number} saved · {formatINR(saved.total)}
                 {saved.invoice ? ` · ${saved.invoice}` : ''}
-                <Link href="/orders" className="ml-auto text-ink underline underline-offset-2">
+                <a
+                  href={`/print/${saved.id}?kind=combined&auto=1`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ml-auto text-ink underline underline-offset-2"
+                >
+                  Print
+                </a>
+                <Link href="/orders" className="text-ink underline underline-offset-2">
                   Board
                 </Link>
               </p>

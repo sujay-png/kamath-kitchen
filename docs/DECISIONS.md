@@ -64,3 +64,7 @@ Invoice number is given when an order is accepted (counter bills: at creation) f
 ## D-15 Live updates (2026-12-01)
 
 Supabase Realtime postgres_changes on `orders` is only a "something changed" signal; the console always re-reads from the API. Browsers may SELECT orders only through policy `private.is_store_staff(store_id)` (security definer in a non-exposed schema). All other tables stay closed to browsers. New orders (status new) play a chime and, when the tab is in the background and permission is granted, show a desktop notification.
+
+## D-16 Printing (2026-12-01)
+
+Printing uses the browser's print dialog (no print server): the console opens /print/<order> in a new tab and prints it. Default slip is kitchen ticket + dashed tear line + customer bill on one 80 mm roll (client request: their kitchen has separate KOT software, so the ticket stub is torn off and handed over). Separate bill-only, ticket-only and A4 invoice layouts are on the same page. Silent printing (no dialog) would need the browser in kiosk mode or a local print helper — not done.

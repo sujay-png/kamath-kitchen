@@ -192,6 +192,7 @@ export class OrdersService {
         cancelReason: true,
         riderPhone: true,
         couponCode: true,
+        kotPrintedAt: true,
         subtotalPaise: true,
         discountPaise: true,
         deliveryFeePaise: true,
@@ -207,6 +208,9 @@ export class OrdersService {
             quantity: true,
             unitPricePaise: true,
             lineTotalPaise: true,
+            discountPaise: true,
+            taxRateBps: true,
+            hsnCode: true,
             note: true,
           },
         },
@@ -248,6 +252,7 @@ export class OrdersService {
       cancelReason: r.cancelReason,
       riderPhone: r.riderPhone,
       couponCode: r.couponCode,
+      kotPrintedAt: r.kotPrintedAt?.toISOString() ?? null,
       lines: r.items.map((i) => ({
         id: i.id,
         name: i.productName,
@@ -255,6 +260,9 @@ export class OrdersService {
         quantity: i.quantity,
         unitPricePaise: i.unitPricePaise,
         lineTotalPaise: i.lineTotalPaise,
+        discountPaise: i.discountPaise,
+        taxRateBps: i.taxRateBps,
+        hsnCode: i.hsnCode,
         note: i.note,
       })),
       bill: {
@@ -646,6 +654,37 @@ export class OrdersService {
       }
     });
     return this.detail(staff.storeId, id);
+  }
+
+  /** Logs a print in the order timeline; the first kitchen ticket also stamps kotPrintedAt. */
+  async markPrinted(
+    staff: StaffPrincipal,
+    id: string,
+    kind: 'kot' | 'receipt' | 'invoice',
+  ): Promise<void> {
+    const o = await this.prisma.db.order.findFirst({
+      where: { id, storeId: staff.storeId },
+      select: { id: true, kotPrintedAt: true },
+    });
+    if (!o) throw new NotFoundException({ code: 'order_not_found', message: 'Order not found.' });
+    const label = {
+      kot: 'Kitchen ticket printed',
+      receipt: 'Receipt printed',
+      invoice: 'Invoice printed',
+    }[kind];
+    await this.prisma.db.$transaction([
+      ...(kind === 'kot' && !o.kotPrintedAt
+        ? [this.prisma.db.order.update({ where: { id }, data: { kotPrintedAt: new Date() } })]
+        : []),
+      this.prisma.db.orderEvent.create({
+        data: {
+          orderId: id,
+          type: 'printed',
+          actorId: staff.staffId,
+          payload: { kind, note: label },
+        },
+      }),
+    ]);
   }
 
   async recordPayment(staff: StaffPrincipal, id: string, input: PaymentData): Promise<OrderDetail> {

@@ -141,6 +141,12 @@ export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClie
           method: 'POST',
           body: JSON.stringify(body),
         }),
+      printed: async (id: string, kind: 'kot' | 'receipt' | 'invoice'): Promise<void> => {
+        await request(`/v1/orders/${encodeURIComponent(id)}/printed`, z.null(), {
+          method: 'POST',
+          body: JSON.stringify({ kind }),
+        });
+      },
       pay: (id: string, body: RecordPayment): Promise<OrderDetail> =>
         request(`/v1/orders/${encodeURIComponent(id)}/payments`, OrderDetailSchema, {
           method: 'POST',
