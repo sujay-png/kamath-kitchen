@@ -10,9 +10,8 @@ import type { StaffRole } from '@kfe/shared';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthedRequest, StaffPrincipal } from './auth.types.js';
 import { IS_PUBLIC, ROLES } from './decorators.js';
+import { StaffCache } from './staff-cache.js';
 import { TokenVerifier } from './token-verifier.js';
-
-const CACHE_MS = 60_000;
 
 /**
  * Global guard: every route needs a valid Supabase token belonging to an active staff member,
@@ -20,12 +19,11 @@ const CACHE_MS = 60_000;
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
-  private readonly cache = new Map<string, { staff: StaffPrincipal; at: number }>();
-
   constructor(
     private readonly reflector: Reflector,
     private readonly tokens: TokenVerifier,
     private readonly prisma: PrismaService,
+    private readonly cache: StaffCache,
   ) {}
 
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -70,16 +68,13 @@ export class AuthGuard implements CanActivate {
 
   private async staffFor(userId: string): Promise<StaffPrincipal | null> {
     const hit = this.cache.get(userId);
-    if (hit && Date.now() - hit.at < CACHE_MS) return hit.staff;
+    if (hit) return hit;
 
     const row = await this.prisma.db.staffMember.findFirst({
       where: { userId, active: true },
       select: { id: true, storeId: true, role: true, name: true, email: true },
     });
-    if (!row) {
-      this.cache.delete(userId);
-      return null;
-    }
+    if (!row) return null;
     const staff: StaffPrincipal = {
       staffId: row.id,
       userId,
@@ -88,7 +83,7 @@ export class AuthGuard implements CanActivate {
       name: row.name,
       email: row.email,
     };
-    this.cache.set(userId, { staff, at: Date.now() });
+    this.cache.set(userId, staff);
     return staff;
   }
 }

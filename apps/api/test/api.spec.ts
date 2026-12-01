@@ -9,6 +9,7 @@ import { Roles } from '../src/auth/decorators.js';
 import { JWKS } from '../src/auth/token-verifier.js';
 import type { Env } from '../src/config/env.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { AuthAdmin } from '../src/staff/auth-admin.js';
 
 const SUPABASE_URL = 'https://test.supabase.co';
 const STORE = '11111111-1111-4111-8111-111111111111';
@@ -22,6 +23,7 @@ const env: Env = {
   CORS_ORIGINS: 'http://localhost:3000',
   DATABASE_URL: 'postgresql://unused:unused@localhost:5432/unused',
   SUPABASE_URL,
+  ADMIN_URL: 'http://localhost:3000',
 };
 
 const staffRows: Record<
@@ -68,14 +70,77 @@ const product = {
   variants: [variant],
 };
 
+type StaffRow = {
+  id: string;
+  storeId: string;
+  userId: string | null;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: string;
+  active: boolean;
+  createdAt: Date;
+};
+const OWNER_ID = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+const staffTable: StaffRow[] = [
+  {
+    id: OWNER_ID,
+    storeId: STORE,
+    userId: '55555555-5555-4555-8555-555555555555',
+    name: 'Owner',
+    email: 'owner@example.com',
+    phone: null,
+    role: 'owner',
+    active: true,
+    createdAt: new Date(),
+  },
+  {
+    id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    storeId: STORE,
+    userId: STAFF_USER,
+    name: 'Sudhir K',
+    email: 's@example.com',
+    phone: null,
+    role: 'manager',
+    active: true,
+    createdAt: new Date(),
+  },
+];
+const matches = (r: StaffRow, where: Record<string, unknown>) =>
+  Object.entries(where).every(([k, v]) => (r as Record<string, unknown>)[k] === v);
+const fakeAuthAdmin = { invite: vi.fn(async () => crypto.randomUUID()) };
+
 const fakePrisma = {
   ping: vi.fn(async () => true),
   onModuleDestroy: vi.fn(async () => {}),
   db: {
     staffMember: {
-      findFirst: vi.fn(
-        async ({ where }: { where: { userId: string } }) => staffRows[where.userId] ?? null,
+      findFirst: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+        if (typeof where['userId'] === 'string')
+          return staffRows[where['userId'] as string] ?? null;
+        return staffTable.find((r) => matches(r, where)) ?? null;
+      }),
+      findMany: vi.fn(async () => staffTable),
+      count: vi.fn(
+        async ({ where }: { where: Record<string, unknown> }) =>
+          staffTable.filter((r) => matches(r, where)).length,
       ),
+      create: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+        const row = {
+          id: crypto.randomUUID(),
+          active: true,
+          createdAt: new Date(),
+          phone: null,
+          ...data,
+        } as StaffRow;
+        staffTable.push(row);
+        return row;
+      }),
+      update: vi.fn(async ({ where, data }: { where: { id: string }; data: Partial<StaffRow> }) => {
+        const row = staffTable.find((r) => r.id === where.id)!;
+        Object.assign(row, data);
+        return row;
+      }),
     },
     store: {
       findUnique: vi.fn(async () => ({
@@ -137,6 +202,8 @@ beforeAll(async () => {
   })
     .overrideProvider(PrismaService)
     .useValue(fakePrisma)
+    .overrideProvider(AuthAdmin)
+    .useValue(fakeAuthAdmin)
     .overrideProvider(JWKS)
     .useValue(createLocalJWKSet({ keys: [jwk] }))
     .compile();
@@ -239,5 +306,82 @@ describe('menu', () => {
       .expect(400);
     expect(res.body.code).toBe('validation_failed');
     expect(res.body.details[0].path).toBe('includeHidden');
+  });
+});
+
+describe('staff', () => {
+  const auth = async (user: string) => ({ Authorization: `Bearer ${await token(user)}` });
+
+  it('is closed to cashiers', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/v1/staff')
+      .set(await auth(CASHIER_USER))
+      .expect(403);
+    expect(res.body.code).toBe('forbidden_role');
+  });
+
+  it('lists staff for managers', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/v1/staff')
+      .set(await auth(STAFF_USER))
+      .expect(200);
+    expect(res.body.staff.map((s: { role: string }) => s.role)).toContain('owner');
+    expect(res.body.staff[0]).toHaveProperty('hasLogin', true);
+  });
+
+  it('stops managers from creating owners', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/staff')
+      .set(await auth(STAFF_USER))
+      .send({ name: 'New Owner', email: 'new@example.com', role: 'owner' })
+      .expect(403);
+    expect(res.body.code).toBe('owner_only');
+  });
+
+  it('invites a cashier and refuses duplicates', async () => {
+    const body = { name: 'Counter Two', email: 'Counter2@Example.com ', role: 'cashier' };
+    const res = await request(app.getHttpServer())
+      .post('/v1/staff')
+      .set(await auth(STAFF_USER))
+      .send(body)
+      .expect(201);
+    expect(res.body).toMatchObject({
+      email: 'counter2@example.com',
+      role: 'cashier',
+      hasLogin: true,
+    });
+    expect(fakeAuthAdmin.invite).toHaveBeenCalledWith('counter2@example.com', 'Counter Two');
+    const dup = await request(app.getHttpServer())
+      .post('/v1/staff')
+      .set(await auth(STAFF_USER))
+      .send(body)
+      .expect(409);
+    expect(dup.body.code).toBe('staff_exists');
+  });
+
+  it('validates invite input', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/staff')
+      .set(await auth(STAFF_USER))
+      .send({ name: '', email: 'nope', role: 'chef' })
+      .expect(400);
+    expect(res.body.details.map((d: { path: string }) => d.path)).toEqual(
+      expect.arrayContaining(['name', 'email', 'role']),
+    );
+  });
+
+  it('stops managers changing an owner and staff changing themselves', async () => {
+    const a = await request(app.getHttpServer())
+      .patch(`/v1/staff/${OWNER_ID}`)
+      .set(await auth(STAFF_USER))
+      .send({ active: false })
+      .expect(403);
+    expect(a.body.code).toBe('owner_only');
+    const b = await request(app.getHttpServer())
+      .patch('/v1/staff/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
+      .set(await auth(STAFF_USER))
+      .send({ active: false })
+      .expect(400);
+    expect(b.body.code).toBe('cannot_change_self');
   });
 });

@@ -2,10 +2,15 @@ import {
   ApiErrorSchema,
   MeSchema,
   MenuResponseSchema,
+  StaffListSchema,
+  StaffMemberSchema,
   StoreSchema,
+  type InviteStaff,
   type Me,
   type MenuResponse,
+  type StaffMember,
   type Store,
+  type UpdateStaff,
 } from '@kfe/shared';
 import type { ZodType } from 'zod';
 
@@ -64,6 +69,16 @@ export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClie
     store: (): Promise<Store> => request('/v1/store', StoreSchema),
     menu: (opts: { includeHidden?: boolean } = {}): Promise<MenuResponse> =>
       request(`/v1/menu${opts.includeHidden ? '?includeHidden=true' : ''}`, MenuResponseSchema),
+    staff: {
+      list: async (): Promise<StaffMember[]> => (await request('/v1/staff', StaffListSchema)).staff,
+      invite: (body: InviteStaff): Promise<StaffMember> =>
+        request('/v1/staff', StaffMemberSchema, { method: 'POST', body: JSON.stringify(body) }),
+      update: (id: string, body: UpdateStaff): Promise<StaffMember> =>
+        request(`/v1/staff/${encodeURIComponent(id)}`, StaffMemberSchema, {
+          method: 'PATCH',
+          body: JSON.stringify(body),
+        }),
+    },
   };
 }
 

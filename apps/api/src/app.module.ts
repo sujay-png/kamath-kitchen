@@ -1,6 +1,7 @@
 import { Global, Module, type DynamicModule } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './auth/auth.guard.js';
+import { StaffCache } from './auth/staff-cache.js';
 import { JWKS, TokenVerifier, supabaseJwks } from './auth/token-verifier.js';
 import { ErrorFilter } from './common/error.filter.js';
 import { ENV, loadEnv, type Env } from './config/env.js';
@@ -8,6 +9,9 @@ import { HealthController } from './health/health.controller.js';
 import { MenuController } from './menu/menu.controller.js';
 import { MenuService } from './menu/menu.service.js';
 import { PrismaService } from './prisma/prisma.service.js';
+import { AuthAdmin } from './staff/auth-admin.js';
+import { StaffController } from './staff/staff.controller.js';
+import { StaffService } from './staff/staff.service.js';
 import { StoreController } from './store/store.controller.js';
 
 /**
@@ -20,13 +24,16 @@ export class AppModule {
   static forRoot(env: Env = loadEnv()): DynamicModule {
     return {
       module: AppModule,
-      controllers: [HealthController, StoreController, MenuController],
+      controllers: [HealthController, StoreController, MenuController, StaffController],
       providers: [
         { provide: ENV, useValue: env },
         { provide: JWKS, useFactory: supabaseJwks, inject: [ENV] },
         PrismaService,
         TokenVerifier,
         MenuService,
+        StaffCache,
+        AuthAdmin,
+        StaffService,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: ErrorFilter },
       ],

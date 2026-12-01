@@ -46,6 +46,60 @@ export const MeSchema = z.object({
 });
 export type Me = z.infer<typeof MeSchema>;
 
+// ── Staff ──────────────────────────────────────────────
+
+export const StaffMemberSchema = z.object({
+  id: z.string().uuid(),
+  name: z.string(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  role: StaffRoleSchema,
+  active: z.boolean(),
+  /** false until the person accepts the invite and has a login */
+  hasLogin: z.boolean(),
+  createdAt: z.string(),
+});
+export type StaffMember = z.infer<typeof StaffMemberSchema>;
+
+export const StaffListSchema = z.object({ staff: z.array(StaffMemberSchema) });
+export type StaffList = z.infer<typeof StaffListSchema>;
+
+export const InviteStaffSchema = z.object({
+  name: z.string().trim().min(1, 'Enter a name').max(80),
+  email: z.string().trim().toLowerCase().email('Enter a valid email'),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9 ]{10,15}$/, 'Enter a valid phone number')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  role: StaffRoleSchema,
+});
+export type InviteStaff = z.input<typeof InviteStaffSchema>;
+
+export const UpdateStaffSchema = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    role: StaffRoleSchema.optional(),
+    active: z.boolean().optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+export type UpdateStaff = z.infer<typeof UpdateStaffSchema>;
+
+/** Which console sections each role may open. Owners see everything. */
+export const ROLE_ACCESS: Record<StaffRole, readonly string[]> = {
+  owner: ['*'],
+  manager: ['*'],
+  cashier: ['/orders', '/quick-bill', '/customers', '/menu'],
+  kitchen: ['/orders'],
+  rider: [],
+};
+
+export function canAccess(role: StaffRole, path: string): boolean {
+  const allowed = ROLE_ACCESS[role];
+  return allowed.includes('*') || allowed.some((p) => path === p || path.startsWith(p + '/'));
+}
+
 // ── Menu ───────────────────────────────────────────────
 
 export const MenuVariantSchema = z.object({

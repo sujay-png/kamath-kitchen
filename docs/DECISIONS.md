@@ -48,3 +48,7 @@ Prisma 7 (`prisma-client` generator, ESM, driver adapter `@prisma/adapter-pg`); 
 
 Request/response shapes are zod schemas in `packages/shared/src/contracts.ts`. The API validates input with `ZodPipe(schema)`; `packages/api-client` is a hand-written typed fetch client that parses responses with the same schemas. Replaces spec §3's Swagger→codegen step (one source of truth, no generator). Add Swagger later only if outside integrators need docs.
 Auth: Supabase access tokens verified against the project JWKS (ES256), `iss`=<SUPABASE_URL>/auth/v1, `aud`=authenticated; access requires an active `staff_members` row with that `user_id`. ESLint `consistent-type-imports` is off in apps/api because Nest DI needs runtime imports.
+
+## D-12 Staff auth & roles (2026-12-01)
+
+Admin uses @supabase/ssr cookies; `src/proxy.ts` (Next 16's renamed middleware) only redirects — the API is the real gate. Role → sections map is `ROLE_ACCESS` in packages/shared (owner/manager: all; cashier: orders, quick bill, customers, menu; kitchen: orders; rider: none). Staff are invited by email through Supabase admin (server-side secret key); invite links land on /set-password. Only owners can create or change owners; nobody can change their own role or access; at least one active owner must remain.

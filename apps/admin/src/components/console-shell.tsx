@@ -1,15 +1,35 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Bell, Menu as MenuIcon, Plus, Search, X } from 'lucide-react';
-import { IconButton, Input, Kbd, Switch, buttonClass, cn } from '@kfe/ui';
+import { Bell, LogOut, Menu as MenuIcon, Plus, Search, X } from 'lucide-react';
+import { canAccess, type StaffRole } from '@kfe/shared';
+import { Card, EmptyState, IconButton, Input, Kbd, Switch, buttonClass, cn } from '@kfe/ui';
 import { NAV, titleFor } from '@/lib/nav';
+import { useStaff } from './staff-provider';
+
+const ROLE_LABEL: Record<StaffRole, string> = {
+  owner: 'Owner',
+  manager: 'Manager',
+  cashier: 'Cashier',
+  kitchen: 'Kitchen',
+  rider: 'Rider',
+};
+
+const initials = (name: string) =>
+  name
+    .split(/s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('');
 
 export function ConsoleShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { me } = useStaff();
   const [mobileNav, setMobileNav] = useState(false);
+  const canBill = canAccess(me.role, '/quick-bill');
 
   // Close the mobile menu after navigating.
   useEffect(() => setMobileNav(false), [pathname]);
@@ -50,22 +70,37 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
           <IconButton label="Notifications" className="ml-auto md:ml-0">
             <Bell />
           </IconButton>
-          <Link href="/quick-bill" className={buttonClass({ variant: 'primary' })}>
-            <Plus /> New bill
-            <Kbd className="hidden border-white/30 bg-transparent text-white sm:inline-grid">
-              F2
-            </Kbd>
-          </Link>
+          {canBill ? (
+            <Link href="/quick-bill" className={buttonClass({ variant: 'primary' })}>
+              <Plus /> New bill
+              <Kbd className="hidden border-white/30 bg-transparent text-white sm:inline-grid">
+                F2
+              </Kbd>
+            </Link>
+          ) : null}
         </header>
-        <main className="px-4 py-6 lg:px-6">{children}</main>
+        <main className="px-4 py-6 lg:px-6">
+          {canAccess(me.role, pathname) ? (
+            children
+          ) : (
+            <Card>
+              <EmptyState
+                title="This section is not part of your role"
+                description={`Signed in as ${ROLE_LABEL[me.role].toLowerCase()}. Ask the owner if you need access.`}
+              />
+            </Card>
+          )}
+        </main>
       </div>
-      <GlobalShortcuts />
+      {canBill ? <GlobalShortcuts /> : null}
     </div>
   );
 }
 
 function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void }) {
+  const { me, signOut } = useStaff();
   const [accepting, setAccepting] = useState(true);
+  const canManage = me.role === 'owner' || me.role === 'manager';
   return (
     <nav className="flex h-full flex-col px-2.5 py-3.5" aria-label="Main">
       <div className="mb-2.5 flex items-center gap-2.5 border-b border-line-subtle px-2 pb-3.5">
@@ -73,7 +108,7 @@ function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void 
           K
         </div>
         <div className="min-w-0 leading-tight">
-          <p className="truncate text-[13.5px] font-bold">Kamath Food Express</p>
+          <p className="truncate text-[13.5px] font-bold">{me.store.name}</p>
           <p className="text-xs text-ink-muted">Chitra Junction</p>
         </div>
         <IconButton label="Close menu" className="ml-auto lg:hidden" onClick={onClose}>
@@ -89,61 +124,68 @@ function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void 
                 {group.section}
               </p>
             ) : null}
-            {group.items.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(item.href + '/');
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-medium text-ink-soft transition-colors hover:bg-sunken',
-                    active && 'bg-sunken font-semibold text-ink',
-                  )}
-                >
-                  <Icon className={cn('size-[18px]', active && 'text-brand')} />
-                  {item.label}
-                  {item.soon ? (
-                    <span className="ml-auto text-[10.5px] font-semibold text-ink-faint">
-                      {item.soon}
-                    </span>
-                  ) : null}
-                </Link>
-              );
-            })}
+            {group.items
+              .filter((item) => canAccess(me.role, item.href))
+              .map((item) => {
+                const active = pathname === item.href || pathname.startsWith(item.href + '/');
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-[13.5px] font-medium text-ink-soft transition-colors hover:bg-sunken',
+                      active && 'bg-sunken font-semibold text-ink',
+                    )}
+                  >
+                    <Icon className={cn('size-[18px]', active && 'text-brand')} />
+                    {item.label}
+                    {item.soon ? (
+                      <span className="ml-auto text-[10.5px] font-semibold text-ink-faint">
+                        {item.soon}
+                      </span>
+                    ) : null}
+                  </Link>
+                );
+              })}
           </div>
         ))}
       </div>
 
       <div className="mt-2 border-t border-line-subtle pt-2.5">
-        <div className="flex items-center gap-2.5 rounded-lg border border-line px-3 py-2.5">
-          <div className="min-w-0">
-            <p
-              className={cn(
-                'text-[13px] font-semibold',
-                accepting ? 'text-success' : 'text-ink-muted',
-              )}
-            >
-              {accepting ? 'Accepting orders' : 'Paused'}
-            </p>
-            <p className="text-xs text-ink-muted">Closes 9:30 PM</p>
+        {canManage ? (
+          <div className="flex items-center gap-2.5 rounded-lg border border-line px-3 py-2.5">
+            <div className="min-w-0">
+              <p
+                className={cn(
+                  'text-[13px] font-semibold',
+                  accepting ? 'text-success' : 'text-ink-muted',
+                )}
+              >
+                {accepting ? 'Accepting orders' : 'Paused'}
+              </p>
+              <p className="text-xs text-ink-muted">Closes 9:30 PM</p>
+            </div>
+            <Switch
+              className="ml-auto"
+              checked={accepting}
+              onCheckedChange={setAccepting}
+              label="Accepting orders"
+            />
           </div>
-          <Switch
-            className="ml-auto"
-            checked={accepting}
-            onCheckedChange={setAccepting}
-            label="Accepting orders"
-          />
-        </div>
+        ) : null}
         <div className="flex items-center gap-2.5 px-2 pt-3 pb-1">
           <div className="grid size-8 place-items-center rounded-full bg-sunken text-[11.5px] font-bold text-ink-soft">
-            SK
+            {initials(me.name)}
           </div>
-          <div className="leading-tight">
-            <p className="text-[13px] font-semibold">Store manager</p>
-            <p className="text-xs text-ink-muted">Sign-in arrives in P1-05</p>
+          <div className="min-w-0 leading-tight">
+            <p className="truncate text-[13px] font-semibold">{me.name}</p>
+            <p className="text-xs text-ink-muted">{ROLE_LABEL[me.role]}</p>
           </div>
+          <IconButton label="Sign out" className="ml-auto" onClick={() => void signOut()}>
+            <LogOut />
+          </IconButton>
         </div>
       </div>
     </nav>
@@ -152,15 +194,16 @@ function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void 
 
 /** F2 opens Quick bill from anywhere in the console. */
 function GlobalShortcuts() {
+  const router = useRouter();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'F2') {
         e.preventDefault();
-        window.location.assign('/quick-bill');
+        router.push('/quick-bill');
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [router]);
   return null;
 }

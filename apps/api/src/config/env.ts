@@ -7,6 +7,10 @@ const EnvSchema = z.object({
   DATABASE_URL: z.string().url(),
   /** e.g. https://<ref>.supabase.co — used to verify Supabase Auth tokens via JWKS */
   SUPABASE_URL: z.string().url().default('https://pfymhalgenovbfzfnhcp.supabase.co'),
+  /** Supabase secret key (sb_secret_…). Server-only; enables staff invites. Optional. */
+  SUPABASE_SECRET_KEY: z.string().min(1).optional(),
+  /** Where invite links land (the admin app). */
+  ADMIN_URL: z.string().url().default('http://localhost:3000'),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

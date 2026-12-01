@@ -2,9 +2,11 @@
 
 ## Now
 
-- Phase: P1 (admin dashboard). Branches (stacked, not merged): feat/p1-01-monorepo-scaffold → feat/p1-02-ui-kit → feat/p1-03-db-schema → feat/p1-04-api-core.
-- Next task: P1-05 staff sign-in in the admin (Supabase Auth email+password) + first owner account (owner creates the auth user in Supabase dashboard or via invite; agent inserts the matching `staff_members` row). Then Menu page reads `GET /v1/menu` (P1-07).
-- API env: `apps/api/.env` has DATABASE_URL (pooler 6543) — present on the owner's machine, git-ignored.
+- Phase: P1 (admin dashboard). Branches (stacked, not merged): p1-01 → p1-02 → p1-03 → p1-04 → feat/p1-05-staff-auth.
+- Next task: P1-06 shared pricing/GST utils, then P1-07 Menu screen on `GET /v1/menu`.
+- Owner account: kamathfoodadmin@gmail.com (auth user 6b9b3d17-…) is staff_members role=owner. Sign-in end-to-end not yet tried by the owner.
+- Staff invites need `SUPABASE_SECRET_KEY` in `apps/api/.env` (owner adds it); without it the API answers 503 invites_not_configured.
+- Env: `apps/api/.env` (DATABASE_URL), `apps/admin/.env.local` (publishable key + URLs) — both git-ignored, present on the owner's machine.
 - In progress: —
 - Last reviewed sha: —
 - Dev: `pnpm install` · `pnpm dev` (admin :3000, API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
@@ -16,7 +18,7 @@
 - [x] P1-02 Design tokens + base UI kit in packages/ui from design/preview.html (colors, type, buttons, chips, tags, cards, drawer, table)
 - [x] P1-03 Prisma schema v1 (§5) + migrations + seed (sample menu) on Supabase
 - [x] P1-04 API core: NestJS modules skeleton, Supabase JWT guard, roles guard, zod validation, Swagger → api-client generation
-- [ ] P1-05 Staff auth in admin (email+password), role-based nav, staff management
+- [x] P1-05 Staff auth in admin (email+password), role-based nav, staff management
 - [ ] P1-06 Shared pricing/GST utils (packages/shared) + 100% unit tests
 - [ ] P1-07 Menu: categories tree (drag order), products with variants, images (Supabase Storage), availability/sold-out, time slots
 - [ ] P1-08 Order domain: OrderService.transition state machine (§6) + OrderEvent + tests
@@ -65,3 +67,4 @@
 2026-12-01 P1-02 done — packages/ui: Tailwind 4 tokens (src/tokens.css), Button/IconButton, quiet Status + Meta (replaces tinted pills), Input/Kbd, Switch, Segmented, Card/PageHeader/EmptyState, Table, Drawer (<dialog>), Money, VegMark, Meter; 6 tests. Admin showcase at /ui. verify: pnpm -F @kfe/ui test && pnpm build, then pnpm -F @kfe/admin dev → http://localhost:3000/ui
 2026-12-01 P1-03 done — Prisma 7 schema (15 tables, enums, paise/bps conventions), migrations init + enable_rls + fk_indexes applied to Supabase pfymhalgenovbfzfnhcp via connector, idempotent seed.sql (store, 5 categories, 17 dishes, 27 sizes, KFE100, order counter 78). Advisors: only intentional "RLS no policy" notes. Also: admin console shell + routes. verify: pnpm -F @kfe/db build; Supabase list_tables; pnpm -F @kfe/admin dev → /orders
 2026-12-01 P1-04 done — API core: env validation (zod), PrismaService over @kfe/db, global AuthGuard (Supabase ES256 JWKS via jose, issuer+audience checked, staff lookup cached 60s, @Public/@Roles/@CurrentStaff), ZodPipe, error filter {code,message,details}; endpoints GET /health (db ping, 503 when down), /v1/me, /v1/store, /v1/menu; packages/api-client typed fetch client. 10 API + 3 client tests. Live check: menu read from Mumbai DB in ~250ms. verify: pnpm test; pnpm -F @kfe/api build && pnpm -F @kfe/api start → curl localhost:4000/health
+2026-12-01 P1-05 done — Admin: Supabase email+password login (/login), invite landing (/set-password), Next 16 proxy.ts redirects signed-out users (getClaims), StaffProvider loads /v1/me (no-access + offline screens), role-filtered nav + per-page access (ROLE_ACCESS in shared), sign out. API: GET/POST/PATCH /v1/staff (invite via Supabase admin, rules: only owners make/change owners, no self role/access change, keep ≥1 active owner), StaffCache invalidation. Settings index + Settings → Staff & roles page. 16 API tests. verify: pnpm test; run API + admin, visit /orders signed out → /login
