@@ -1,5 +1,36 @@
-import { Module } from '@nestjs/common';
+import { Global, Module, type DynamicModule } from '@nestjs/common';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { AuthGuard } from './auth/auth.guard.js';
+import { JWKS, TokenVerifier, supabaseJwks } from './auth/token-verifier.js';
+import { ErrorFilter } from './common/error.filter.js';
+import { ENV, loadEnv, type Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
+import { MenuController } from './menu/menu.controller.js';
+import { MenuService } from './menu/menu.service.js';
+import { PrismaService } from './prisma/prisma.service.js';
+import { StoreController } from './store/store.controller.js';
 
-@Module({ controllers: [HealthController] })
-export class AppModule {}
+/**
+ * Root module. `AppModule.forRoot()` reads process.env; tests pass their own env and may
+ * override providers (PrismaService, JWKS) with Test.createTestingModule().overrideProvider().
+ */
+@Global()
+@Module({})
+export class AppModule {
+  static forRoot(env: Env = loadEnv()): DynamicModule {
+    return {
+      module: AppModule,
+      controllers: [HealthController, StoreController, MenuController],
+      providers: [
+        { provide: ENV, useValue: env },
+        { provide: JWKS, useFactory: supabaseJwks, inject: [ENV] },
+        PrismaService,
+        TokenVerifier,
+        MenuService,
+        { provide: APP_GUARD, useClass: AuthGuard },
+        { provide: APP_FILTER, useClass: ErrorFilter },
+      ],
+      exports: [ENV, PrismaService],
+    };
+  }
+}

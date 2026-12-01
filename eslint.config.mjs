@@ -10,6 +10,7 @@ export default tseslint.config(
       '**/coverage/**',
       'design/**',
       '**/next-env.d.ts',
+      '**/src/generated/**',
     ],
   },
   js.configs.recommended,
@@ -22,5 +23,11 @@ export default tseslint.config(
       ],
       '@typescript-eslint/consistent-type-imports': 'error',
     },
+  },
+  {
+    // NestJS dependency injection reads constructor parameter types at runtime
+    // (emitDecoratorMetadata). Turning those imports into `import type` breaks DI.
+    files: ['apps/api/**/*.ts'],
+    rules: { '@typescript-eslint/consistent-type-imports': 'off' },
   },
 );

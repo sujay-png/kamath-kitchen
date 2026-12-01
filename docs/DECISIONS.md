@@ -43,3 +43,8 @@ Corners: buttons/inputs 8px, cards/tables/panels/dialogs 10px — never larger (
 ## D-10 Database conventions (2026-12-01)
 
 Prisma 7 (`prisma-client` generator, ESM, driver adapter `@prisma/adapter-pg`); client output gitignored, built by `pnpm -F @kfe/db build`. Migrations are SQL files in `packages/db/prisma/migrations`, generated with `prisma migrate diff` and applied through the Supabase connector (no DB password in agent hands). RLS on, no policies: only the API (table owner) reads/writes; add narrow read policies when Realtime needs them. Money in paise, GST in basis points, times-of-day in minutes.
+
+## D-11 API contracts: shared zod, no OpenAPI codegen (2026-12-01)
+
+Request/response shapes are zod schemas in `packages/shared/src/contracts.ts`. The API validates input with `ZodPipe(schema)`; `packages/api-client` is a hand-written typed fetch client that parses responses with the same schemas. Replaces spec §3's Swagger→codegen step (one source of truth, no generator). Add Swagger later only if outside integrators need docs.
+Auth: Supabase access tokens verified against the project JWKS (ES256), `iss`=<SUPABASE_URL>/auth/v1, `aud`=authenticated; access requires an active `staff_members` row with that `user_id`. ESLint `consistent-type-imports` is off in apps/api because Nest DI needs runtime imports.

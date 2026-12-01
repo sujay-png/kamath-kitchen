@@ -1,0 +1,70 @@
+import {
+  ApiErrorSchema,
+  MeSchema,
+  MenuResponseSchema,
+  StoreSchema,
+  type Me,
+  type MenuResponse,
+  type Store,
+} from '@kfe/shared';
+import type { ZodType } from 'zod';
+
+/** Error thrown for any non-2xx response, carrying the API's `{ code, message, details }`. */
+export class ApiRequestError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = 'ApiRequestError';
+  }
+}
+
+export type ApiClientOptions = {
+  /** e.g. http://localhost:4000 */
+  baseUrl: string;
+  /** Returns the current Supabase access token, or null when signed out. */
+  getToken: () => Promise<string | null> | string | null;
+  fetch?: typeof fetch;
+};
+
+export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClientOptions) {
+  const root = baseUrl.replace(/\/+$/, '');
+
+  async function request<T>(path: string, schema: ZodType<T>, init: RequestInit = {}): Promise<T> {
+    const token = await getToken();
+    const headers = new Headers(init.headers);
+    headers.set('Accept', 'application/json');
+    if (init.body !== undefined) headers.set('Content-Type', 'application/json');
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+
+    let res: Response;
+    try {
+      res = await f(`${root}${path}`, { ...init, headers });
+    } catch {
+      throw new ApiRequestError(0, 'network', 'Cannot reach the server. Check your connection.');
+    }
+
+    const text = await res.text();
+    const body: unknown = text ? JSON.parse(text) : null;
+
+    if (!res.ok) {
+      const err = ApiErrorSchema.safeParse(body);
+      throw err.success
+        ? new ApiRequestError(res.status, err.data.code, err.data.message, err.data.details)
+        : new ApiRequestError(res.status, 'error', `Request failed (${res.status})`);
+    }
+    return schema.parse(body);
+  }
+
+  return {
+    me: (): Promise<Me> => request('/v1/me', MeSchema),
+    store: (): Promise<Store> => request('/v1/store', StoreSchema),
+    menu: (opts: { includeHidden?: boolean } = {}): Promise<MenuResponse> =>
+      request(`/v1/menu${opts.includeHidden ? '?includeHidden=true' : ''}`, MenuResponseSchema),
+  };
+}
+
+export type ApiClient = ReturnType<typeof createApiClient>;
