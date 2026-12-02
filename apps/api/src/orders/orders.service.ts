@@ -21,6 +21,7 @@ import {
   type OrderStatus,
   type OrderSummary,
   type RecordPaymentSchema,
+  type RecordRefundSchema,
 } from '@kfe/shared';
 import type { z } from 'zod';
 import type { StaffPrincipal } from '../auth/auth.types.js';
@@ -30,6 +31,7 @@ import { rememberAddress } from '../customers/customers.service.js';
 type CreateData = z.output<typeof CreateOrderSchema>;
 type ActionData = z.output<typeof OrderActionInputSchema>;
 type PaymentData = z.output<typeof RecordPaymentSchema>;
+type RefundData = z.output<typeof RecordRefundSchema>;
 type Tx = Parameters<Parameters<PrismaService['db']['$transaction']>[0]>[0];
 
 const ACTIVE: OrderStatus[] = ['new', 'preparing', 'ready', 'out_for_delivery'];
@@ -64,6 +66,7 @@ export const summarySelect = {
   addressSnapshot: true,
   totalPaise: true,
   amountPaidPaise: true,
+  refundedPaise: true,
   riderName: true,
   invoiceNumber: true,
   placedAt: true,
@@ -92,6 +95,7 @@ export type SummaryRow = {
   addressSnapshot: unknown;
   totalPaise: number;
   amountPaidPaise: number;
+  refundedPaise: number;
   riderName: string | null;
   invoiceNumber: string | null;
   placedAt: Date;
@@ -128,7 +132,8 @@ export const toSummary = (r: SummaryRow): OrderSummary => {
       quantity: i.quantity,
     })),
     totalPaise: r.totalPaise,
-    amountDuePaise: Math.max(0, r.totalPaise - r.amountPaidPaise),
+    // A cancelled order owes nothing; money taken for it is a refund, not a due.
+    amountDuePaise: r.status === 'cancelled' ? 0 : Math.max(0, r.totalPaise - r.amountPaidPaise),
     riderName: r.riderName,
     invoiceNumber: r.invoiceNumber,
     placedAt: r.placedAt.toISOString(),
@@ -276,6 +281,8 @@ export class OrdersService {
         roundOffPaise: r.roundOffPaise,
         totalPaise: r.totalPaise,
         amountPaidPaise: r.amountPaidPaise,
+        refundedPaise: r.refundedPaise,
+        refundablePaise: Math.max(0, r.amountPaidPaise - r.refundedPaise),
       },
       payments: r.payments.map((p) => ({
         id: p.id,
@@ -550,7 +557,11 @@ export class OrdersService {
                     {
                       type: 'payment_recorded' as const,
                       actorId: staff.staffId,
-                      payload: { amountPaise: paid, mode: input.payment!.mode },
+                      payload: {
+                        amountPaise: paid,
+                        mode: input.payment!.mode,
+                        note: `${formatINR(paid)} by ${input.payment!.mode.toUpperCase()}`,
+                      },
                     },
                   ]
                 : []),
@@ -755,6 +766,71 @@ export class OrdersService {
         o.totalPaise,
         o.amountPaidPaise,
       );
+    });
+    return this.detail(staff.storeId, id);
+  }
+
+  /**
+   * Gives money back on a paid order: the whole amount after a cancel, or part of it as
+   * goodwill on a finished order. Stored as a negative payment so cash-ups add up.
+   */
+  async recordRefund(staff: StaffPrincipal, id: string, input: RefundData): Promise<OrderDetail> {
+    await this.prisma.db.$transaction(async (tx) => {
+      const o = await tx.order.findFirst({
+        where: { id, storeId: staff.storeId },
+        select: { amountPaidPaise: true, refundedPaise: true },
+      });
+      if (!o) throw new NotFoundException({ code: 'order_not_found', message: 'Order not found.' });
+      const refundable = o.amountPaidPaise - o.refundedPaise;
+      if (refundable <= 0) {
+        throw new ConflictException({
+          code: 'nothing_to_refund',
+          message: 'No money has been taken on this order, or it was already refunded.',
+        });
+      }
+      const amount = input.amountPaise ?? refundable;
+      if (amount > refundable) {
+        throw new BadRequestException({
+          code: 'over_refund',
+          message: `At most ${formatINR(refundable)} can be refunded.`,
+        });
+      }
+      // Lock on the refunded amount we read so two people can't refund the same money.
+      const refunded = o.refundedPaise + amount;
+      const moved = await tx.order.updateMany({
+        where: { id, refundedPaise: o.refundedPaise },
+        data: {
+          refundedPaise: refunded,
+          paymentStatus: refunded >= o.amountPaidPaise ? 'refunded' : 'partially_refunded',
+        },
+      });
+      if (moved.count === 0) {
+        throw new ConflictException({
+          code: 'already_moved',
+          message: 'Someone else just recorded a refund. Check the order again.',
+        });
+      }
+      await tx.payment.create({
+        data: {
+          orderId: id,
+          mode: input.mode,
+          amountPaise: -amount,
+          receivedById: staff.staffId,
+          note: input.reason,
+        },
+      });
+      await tx.orderEvent.create({
+        data: {
+          orderId: id,
+          type: 'refund_recorded',
+          actorId: staff.staffId,
+          payload: {
+            amountPaise: amount,
+            mode: input.mode,
+            note: `Refund ${formatINR(amount)} by ${input.mode.toUpperCase()} — ${input.reason}`,
+          },
+        },
+      });
     });
     return this.detail(staff.storeId, id);
   }

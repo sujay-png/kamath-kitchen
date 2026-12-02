@@ -251,6 +251,15 @@ export default function DashboardPage() {
                   urgent
                 />
                 <Attention
+                  href="/orders"
+                  count={d.attention.refundOrders}
+                  label="Cancelled, refund not given yet"
+                  detail={
+                    d.attention.refundPaise ? `${formatINR(d.attention.refundPaise)}` : undefined
+                  }
+                  urgent
+                />
+                <Attention
                   href="/menu"
                   count={d.attention.soldOutSizes}
                   label="Dishes or sizes sold out"

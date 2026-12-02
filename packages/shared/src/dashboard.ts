@@ -109,6 +109,9 @@ export const DashboardSchema = z.object({
     outForDelivery: z.number().int(),
     unpaidOrders: z.number().int(),
     unpaidPaise: money,
+    /** cancelled orders with money still to give back */
+    refundOrders: z.number().int(),
+    refundPaise: money,
     soldOutSizes: z.number().int(),
   }),
   lowStock: z.array(

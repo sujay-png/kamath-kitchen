@@ -5,6 +5,7 @@ import {
   OrderListQuerySchema,
   PrintedSchema,
   RecordPaymentSchema,
+  RecordRefundSchema,
   type OrderDetail,
   type OrderList,
   type OrderListQuery,
@@ -77,5 +78,16 @@ export class OrdersController {
     @Body(new ZodPipe(RecordPaymentSchema)) body: z.output<typeof RecordPaymentSchema>,
   ): Promise<OrderDetail> {
     return this.orders.recordPayment(staff, id, body);
+  }
+
+  /** POST /v1/orders/:id/refunds { mode, amountPaise?, reason } — owners and managers. */
+  @Roles('manager')
+  @Post(':id/refunds')
+  refund(
+    @CurrentStaff() staff: StaffPrincipal,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body(new ZodPipe(RecordRefundSchema)) body: z.output<typeof RecordRefundSchema>,
+  ): Promise<OrderDetail> {
+    return this.orders.recordRefund(staff, id, body);
   }
 }

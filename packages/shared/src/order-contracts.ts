@@ -99,6 +99,15 @@ export const RecordPaymentSchema = z.object({
 });
 export type RecordPayment = z.input<typeof RecordPaymentSchema>;
 
+/** Money given back. Owners and managers only; a reason is always kept. */
+export const RecordRefundSchema = z.object({
+  mode: ManualPaymentModeSchema,
+  /** Defaults to everything still refundable */
+  amountPaise: z.number().int().min(1).max(10_000_000).optional(),
+  reason: z.string().trim().min(1, 'Say why the money is going back').max(200),
+});
+export type RecordRefund = z.input<typeof RecordRefundSchema>;
+
 // ── Read models ────────────────────────────────────────
 
 export const OrderSummarySchema = z.object({
@@ -162,6 +171,9 @@ export const OrderDetailSchema = OrderSummarySchema.extend({
     roundOffPaise: z.number().int(),
     totalPaise: z.number().int(),
     amountPaidPaise: z.number().int(),
+    refundedPaise: z.number().int(),
+    /** paid minus already refunded */
+    refundablePaise: z.number().int(),
   }),
   payments: z.array(
     z.object({

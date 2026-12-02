@@ -519,3 +519,23 @@ describe('reports', () => {
     expect(res.body.details[0].path).toBe('from');
   });
 });
+
+describe('refunds', () => {
+  const auth = async (user: string) => ({ Authorization: `Bearer ${await token(user)}` });
+  const url = '/v1/orders/cccccccc-cccc-4ccc-8ccc-cccccccccccc/refunds';
+
+  it('is for owners and managers and always needs a reason', async () => {
+    const srv = app.getHttpServer();
+    await request(srv)
+      .post(url)
+      .set(await auth(CASHIER_USER))
+      .send({ mode: 'cash', reason: 'x' })
+      .expect(403);
+    const res = await request(srv)
+      .post(url)
+      .set(await auth(STAFF_USER))
+      .send({ mode: 'cash', reason: ' ' })
+      .expect(400);
+    expect(res.body.details[0].path).toBe('reason');
+  });
+});

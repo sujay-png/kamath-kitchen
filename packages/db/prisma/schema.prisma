@@ -361,6 +361,8 @@ model Order {
   roundOffPaise     Int            @default(0) @map("round_off_paise")
   totalPaise        Int            @map("total_paise")
   amountPaidPaise   Int            @default(0) @map("amount_paid_paise")
+  /// Money given back (refunds), never more than amountPaidPaise
+  refundedPaise     Int            @default(0) @map("refunded_paise")
   couponId          String?        @map("coupon_id") @db.Uuid
   couponCode        String?        @map("coupon_code")
   riderId           String?        @map("rider_id") @db.Uuid

@@ -1,7 +1,7 @@
 'use client';
 
 import { forwardRef, useMemo, useState } from 'react';
-import { Search, Star, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { formatINR, type MenuProduct, type MenuResponse, type MenuVariant } from '@kfe/shared';
 import { Button, Input, Kbd, cn } from '@kfe/ui';
 
@@ -147,9 +147,6 @@ export const DishPicker = forwardRef<
             >
               <span className="flex w-full items-start gap-1 text-[13px] leading-snug font-semibold">
                 <span className="line-clamp-2">{p.name}</span>
-                {p.isBestseller ? (
-                  <Star className="mt-0.5 size-3 shrink-0 fill-amber-500 text-amber-500" />
-                ) : null}
               </span>
               <span className="mt-auto pt-1.5 text-xs text-ink-muted tabular-nums">
                 {out

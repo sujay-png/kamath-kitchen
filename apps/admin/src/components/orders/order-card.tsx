@@ -27,8 +27,19 @@ export function typeMeta(o: Pick<OrderSummary, 'channel' | 'fulfilment'>) {
 export function PaymentText({
   o,
 }: {
-  o: Pick<OrderSummary, 'paymentStatus' | 'paymentMode' | 'amountDuePaise'>;
+  o: Pick<OrderSummary, 'paymentStatus' | 'paymentMode' | 'amountDuePaise'> &
+    Partial<Pick<OrderSummary, 'status'>>;
 }) {
+  if (o.paymentStatus === 'refunded') return <Meta>Refunded</Meta>;
+  if (o.paymentStatus === 'partially_refunded') return <Meta>Part refunded</Meta>;
+  if (o.status === 'cancelled')
+    return o.paymentStatus === 'unpaid' ? (
+      <Meta>Not paid</Meta>
+    ) : (
+      <Status tone="danger" dot={false}>
+        Refund due
+      </Status>
+    );
   if (o.paymentStatus === 'paid') {
     return (
       <Status tone="success" dot={false}>

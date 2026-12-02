@@ -15,7 +15,9 @@ import {
 import { Button, Drawer, DrawerSection, Input, Meta, Segmented, cn } from '@kfe/ui';
 import { api } from '@/lib/api';
 import { dateTimeIST, telHref, timeIST, waHref } from '@/lib/format';
+import { useStaff } from '@/components/staff-provider';
 import { PaymentText, typeMeta } from './order-card';
+import { RefundPanel } from './refund-panel';
 
 type Mode = 'cash' | 'upi' | 'card';
 const MODES = [
@@ -40,6 +42,8 @@ export function OrderDrawer({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const { me } = useStaff();
+  const canRefund = me.role === 'owner' || me.role === 'manager';
   const [o, setO] = useState<OrderDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -393,14 +397,23 @@ export function OrderDrawer({
             <div className="flex items-center gap-3 rounded-md bg-sunken px-3 py-2.5">
               <PaymentText o={o} />
               <span className="ml-auto text-[13px] font-semibold tabular-nums">
-                {due > 0 ? `${formatINR(due)} due` : 'Nothing due'}
+                {due > 0
+                  ? `${formatINR(due)} due`
+                  : o.bill.refundedPaise > 0
+                    ? `${formatINR(o.bill.refundedPaise)} refunded`
+                    : o.status === 'cancelled' && o.bill.refundablePaise > 0
+                      ? `${formatINR(o.bill.refundablePaise)} to refund`
+                      : 'Nothing due'}
               </span>
             </div>
             {o.payments.length ? (
               <ul className="mt-2 space-y-1 text-xs text-ink-muted">
                 {o.payments.map((p) => (
-                  <li key={p.id}>
-                    {formatINR(p.amountPaise)} by {p.mode.toUpperCase()} · {timeIST(p.createdAt)}
+                  <li key={p.id} className={cn(p.amountPaise < 0 && 'text-danger')}>
+                    {p.amountPaise < 0
+                      ? `Refunded ${formatINR(-p.amountPaise)}`
+                      : formatINR(p.amountPaise)}{' '}
+                    by {p.mode.toUpperCase()} · {timeIST(p.createdAt)}
                     {p.receivedBy ? ` · ${p.receivedBy}` : ''}
                   </li>
                 ))}
@@ -415,6 +428,19 @@ export function OrderDrawer({
                   </Button>
                 ))}
               </div>
+            ) : null}
+            {canRefund ? (
+              <RefundPanel
+                o={o}
+                onRefunded={(next) => {
+                  setO(next);
+                  onChanged();
+                }}
+              />
+            ) : o.status === 'cancelled' && o.bill.refundablePaise > 0 ? (
+              <p className="mt-2 text-xs font-medium text-danger">
+                {formatINR(o.bill.refundablePaise)} was paid — ask a manager to record the refund.
+              </p>
             ) : null}
           </DrawerSection>
 

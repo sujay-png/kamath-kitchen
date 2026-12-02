@@ -90,6 +90,7 @@ export class ReportsService {
         tax: Num;
         total: Num;
         paid: Num;
+        refunded: Num;
       }[]
     >`
       SELECT to_char(placed_at AT TIME ZONE 'Asia/Kolkata', 'YYYY-MM-DD') AS day,
@@ -102,7 +103,8 @@ export class ReportsService {
              sum(round_off_paise) FILTER (WHERE status <> 'cancelled') AS round_off,
              sum(tax_paise) FILTER (WHERE status <> 'cancelled') AS tax,
              sum(total_paise) FILTER (WHERE status <> 'cancelled') AS total,
-             sum(amount_paid_paise) FILTER (WHERE status <> 'cancelled') AS paid
+             sum(amount_paid_paise) FILTER (WHERE status <> 'cancelled') AS paid,
+             sum(refunded_paise) AS refunded
       FROM orders
       WHERE store_id = ${storeId}::uuid AND placed_at >= ${start} AND placed_at < ${end}
       GROUP BY 1 ORDER BY 1`;
@@ -118,6 +120,7 @@ export class ReportsService {
       net: n(r.total),
       tax: n(r.tax),
       due: n(r.total) - n(r.paid),
+      refunded: n(r.refunded),
     }));
     const numeric = [
       'orders',
@@ -130,6 +133,7 @@ export class ReportsService {
       'net',
       'tax',
       'due',
+      'refunded',
     ];
     return {
       columns: [
@@ -144,6 +148,7 @@ export class ReportsService {
         col('net', 'Net sales', 'money'),
         col('tax', 'GST included', 'money'),
         col('due', 'Still to collect', 'money'),
+        col('refunded', 'Refunded', 'money'),
       ],
       rows: out,
       totals: out.length ? sumRows(out, numeric) : null,
@@ -175,6 +180,7 @@ export class ReportsService {
         taxPaise: true,
         totalPaise: true,
         amountPaidPaise: true,
+        refundedPaise: true,
         couponCode: true,
         cancelReason: true,
         _count: { select: { items: true } },
@@ -203,6 +209,7 @@ export class ReportsService {
         total: o.totalPaise,
         paid: o.amountPaidPaise,
         due: live ? Math.max(0, o.totalPaise - o.amountPaidPaise) : 0,
+        refunded: o.refundedPaise,
         note: o.cancelReason,
       };
     });
@@ -229,12 +236,25 @@ export class ReportsService {
         col('total', 'Total', 'money'),
         col('paid', 'Paid', 'money'),
         col('due', 'Due', 'money'),
+        col('refunded', 'Refunded', 'money'),
         col('note', 'Cancel reason'),
       ],
       rows: out,
-      // Totals leave cancelled orders out, like every other sales figure.
+      // Sales totals leave cancelled orders out; refunds count on every order.
       totals: out.length
-        ? sumRows(live, ['items', 'discount', 'fees', 'roundOff', 'tax', 'total', 'paid', 'due'])
+        ? {
+            ...sumRows(live, [
+              'items',
+              'discount',
+              'fees',
+              'roundOff',
+              'tax',
+              'total',
+              'paid',
+              'due',
+            ]),
+            ...sumRows(out, ['refunded']),
+          }
         : null,
     };
   }
@@ -285,6 +305,7 @@ export class ReportsService {
         amountPaise: true,
         status: true,
         providerRef: true,
+        note: true,
         receivedBy: { select: { name: true } },
         order: { select: { number: true, invoiceNumber: true } },
       },
@@ -295,7 +316,8 @@ export class ReportsService {
       invoice: p.order.invoiceNumber,
       mode: label(MODE, p.mode),
       amount: p.amountPaise,
-      status: p.status === 'captured' ? 'Received' : p.status,
+      status: p.amountPaise < 0 ? 'Refund' : 'Received',
+      note: p.note,
       by: p.receivedBy?.name ?? null,
       ref: p.providerRef,
     }));
@@ -307,7 +329,8 @@ export class ReportsService {
         col('mode', 'Mode'),
         col('amount', 'Amount', 'money'),
         col('status', 'Status'),
-        col('by', 'Taken by'),
+        col('by', 'By'),
+        col('note', 'Note'),
         col('ref', 'Reference'),
       ],
       rows: out,

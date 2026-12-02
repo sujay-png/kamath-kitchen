@@ -34,6 +34,7 @@ import {
   type OrderDetail,
   type OrderList,
   type RecordPayment,
+  type RecordRefund,
   type MenuCategory,
   type MenuProduct,
   type MenuVariant,
@@ -165,6 +166,11 @@ export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClie
           body: JSON.stringify({ kind }),
         });
       },
+      refund: (id: string, body: RecordRefund): Promise<OrderDetail> =>
+        request(`/v1/orders/${encodeURIComponent(id)}/refunds`, OrderDetailSchema, {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
       pay: (id: string, body: RecordPayment): Promise<OrderDetail> =>
         request(`/v1/orders/${encodeURIComponent(id)}/payments`, OrderDetailSchema, {
           method: 'POST',

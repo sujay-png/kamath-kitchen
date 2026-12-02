@@ -66,11 +66,16 @@ export class DashboardService {
         where: { storeId, status: { in: ['new', 'ready', 'out_for_delivery'] } },
         _count: { _all: true },
       }),
-      db.$queryRaw<{ orders: Num; due: Num }[]>`
-        SELECT count(*) AS orders, sum(total_paise - amount_paid_paise) AS due
+      db.$queryRaw<{ orders: Num; due: Num; refunds: Num; refund_due: Num }[]>`
+        SELECT count(*) FILTER (WHERE status IN ('delivered', 'picked_up')
+                 AND total_paise > amount_paid_paise) AS orders,
+               sum(total_paise - amount_paid_paise) FILTER (WHERE status IN ('delivered', 'picked_up')
+                 AND total_paise > amount_paid_paise) AS due,
+               count(*) FILTER (WHERE status = 'cancelled' AND amount_paid_paise > refunded_paise) AS refunds,
+               sum(amount_paid_paise - refunded_paise)
+                 FILTER (WHERE status = 'cancelled' AND amount_paid_paise > refunded_paise) AS refund_due
         FROM orders
-        WHERE store_id = ${storeId}::uuid AND status IN ('delivered', 'picked_up')
-          AND total_paise > amount_paid_paise`,
+        WHERE store_id = ${storeId}::uuid`,
       db.variant.count({
         where: {
           product: { storeId, status: 'active' },
@@ -161,6 +166,8 @@ export class DashboardService {
         outForDelivery: count('out_for_delivery'),
         unpaidOrders: n(unpaid[0]?.orders ?? 0),
         unpaidPaise: n(unpaid[0]?.due ?? 0),
+        refundOrders: n(unpaid[0]?.refunds ?? 0),
+        refundPaise: n(unpaid[0]?.refund_due ?? 0),
         soldOutSizes: soldOut,
       },
       lowStock: low.map((l) => ({

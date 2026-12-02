@@ -84,3 +84,7 @@ Net sales = order totals (GST included) of non-cancelled orders by placed time, 
 ## D-20 Reports (2026-12-02)
 
 Reports are built on request by the API (plain SQL/Prisma) and returned as JSON: typed columns, rows and totals. The browser shows them and turns the same JSON into CSV (shared `reportToCsv`) — no export queue, no files stored. Replaces the BullMQ/XLSX/PDF plan in spec §6 for P1: at this kitchen's volume (hundreds of orders a day) a year of orders is a few MB and comes back in well under a second; revisit if a report gets slow. Limits: 366 days and 20,000 rows per report. Sales figures leave cancelled orders out everywhere. GST summary covers invoiced orders only and treats sales as intra-state.
+
+## D-21 Refunds (2026-12-02)
+
+A refund is a payment row with a negative amount (so a cash-up of the Payments report nets out) plus orders.refunded_paise. amount_paid_paise stays what was collected; refundable = paid − refunded. Only owners and managers record refunds, always with a reason; staff give the money first, then record it (no payment gateway refunds until Razorpay in P2). Allowed on any paid order: in full after a cancel (the panel opens by itself), or in part as goodwill on a finished order. Sales figures are by order and are not reduced by goodwill refunds — the Refunded column shows them next to sales.
