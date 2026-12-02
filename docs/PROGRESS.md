@@ -2,8 +2,8 @@
 
 ## Now
 
-- Phase: P1 (admin dashboard). `main` has P1-01…P1-11, P1-13…P1-15; P1-17 on branch feat/p1-17-dashboard (not merged yet).
-- Next task: P1-18 Reports (orders, items, daily sales, payments, GST; CSV + customer export), then P1-12 refunds, P1-16 Marketing.
+- Phase: P1 (admin dashboard). `main` has P1-01…P1-11, P1-13…P1-15, P1-17; P1-18 on branch feat/p1-18-reports (not merged yet).
+- Next task: P1-12 refunds (cancelled paid orders → refund record + report), then P1-16 Marketing (coupons, banners), P1-19 legacy import, P1-20 deploy.
 - DB has 0 orders; next real order #79, first invoice KFE-2627-00001. Owner kamathfoodadmin@gmail.com. Run: `pnpm dev` from the project folder; if API changes don't show up, restart `pnpm dev` (nest watch can serve a stale build).
 - Owner to-do: Supabase → Authentication → leaked-password protection; enter GSTIN/FSSAI/phone in Settings → Store details; add SUPABASE_SECRET_KEY to apps/api/.env for staff invites.
 - In progress: —
@@ -30,7 +30,7 @@
 - [x] P1-15 Settings: store details (GSTIN/FSSAI/contact/address/invoice prefix), delivery fee/free-above/minimum/areas, pickup on/off, weekly hours, round-off + bill footer, live accepting-orders switch (payments → P1-12/P2; packaging/notifications deferred)
 - [ ] P1-16 Marketing: coupons, banners, storefront sections
 - [x] P1-17 Dashboard KPIs + sales chart + top dishes + low stock (+ channels, sales breakdown, needs-attention; live refresh)
-- [ ] P1-18 Reports: orders, items, daily sales, payments, GST (CSV/XLSX/PDF via BullMQ)
+- [x] P1-18 Reports: daily sales, orders, dishes sold, payments, GST summary (HSN/rate, CGST/SGST), customers — on-screen + CSV (XLSX/PDF + GSTR-1 JSON deferred; no BullMQ, see D-20)
 - [ ] P1-19 Legacy import script (dedupe products → variants, review CSV first)
 - [ ] P1-20 Deploy: admin → Vercel, API → Railway, envs, Sentry; UAT with client
 
@@ -57,7 +57,8 @@
 ## Follow-ups
 
 - Quick bill: coupon is only checked on save (no preview of the discount yet).
-- Customers: no CSV export yet (do with P1-18 Reports); wallet balance column unused until P2; profile shows the latest 20 orders only.
+- Customers: wallet balance column unused until P2; profile shows the latest 20 orders only (full history via Reports → Orders).
+- Reports: CSV only (opens in Excel). XLSX/PDF, GSTR-1 JSON (B2B/B2CS tables), rider and abandoned-cart reports not built. GST summary assumes intra-state (CGST+SGST); inter-state/IGST to add when the website takes out-of-state orders.
 - Settings: "Accepting orders" and opening hours are stored and shown but not yet enforced on staff-made orders (they matter for the website in P2). Delivery is one flat fee for now; distance-based zones (shipping_zones table) not built.
 - Quick bill: no barcode scanning yet (products have no barcodes).
 
@@ -89,3 +90,4 @@
 2026-12-02 P1-15 done — shared store-settings (zod defaults, readSettings tolerant of bad JSON, deliveryFeeFor, openNow in IST, formatHHMM) + UpdateStoreSchema (GSTIN/FSSAI/pincode/prefix checks; blanks → null). API: GET /v1/store returns settings with defaults; PATCH /v1/store (owner/manager); order create refuses delivery/pickup when off (counter exempt), enforces delivery minimum, rounds when on. Admin: Settings → Store details, Settings → Ordering & delivery, sidebar Accepting-orders switch saves + "Closes 9:30 PM" from today's hours, Quick bill fee from settings + Round off line, bill footer note from settings; useStore() shared cache. Bug found in browser test and fixed: regexes had lost their backslashes (real pincodes were refused) — test with real values added. Tested in browser: bad GSTIN/fee refused, saves OK, accepting switch off→reload→on, Quick bill fee ₹30. Store data left as it was. verify: pnpm -F @kfe/shared test; /settings/store, /settings/ordering
 2026-12-02 P1-14 done — shared customer-contracts (list query/rows, detail, lookup, UpdateCustomer with GSTIN check, SaveAddress, sameAddress). API /v1/customers (manager/cashier): list (one SQL query with order count, spent, last order; search name/phone; sort recent/orders/spent/name; 50 per page), detail (totals, cancelled, unpaid on finished orders, addresses, latest 20 orders), lookup?phone=, PATCH, address add/edit/remove (keeps one default). Phone delivery orders save new addresses to the customer's book (deduped). Admin: /customers list, /customers/[id] profile (Call/WhatsApp, stats, orders open the order panel, details + staff notes, address book), Quick bill shows returning customer + note, fills name and default address, saved-address chips. Tested in browser with temp order #79 (new → returning, search, note, add/default/remove address); test data removed, counters + stock restored. verify: pnpm test; /customers, Quick bill phone 10 digits
 2026-12-02 P1-17 done — shared dashboard.ts (IST windows: today vs same weekday last week up to the same time; 7/30 days vs the previous 7/30; percentChange; DashboardSchema; tested). API GET /v1/dashboard?range= (owner/manager): per-hour/day sales for both windows in one SQL query, channels + gross→net breakdown, top 5 dishes, right-now attention counts (new, ready, out, finished-but-unpaid, sold out), low stock. Admin /dashboard: 4 KPI cards with change, sales chart (brand bars = this period, grey line = comparison, hover tooltip, hidden table for screen readers; colours validated), channels, breakdown, top dishes, needs attention, running low; refreshes on every order change. Also: Menu table now has separate aligned columns (Available · Size · Price · Stock today) and shows "Bestseller" as text instead of an unexplained star (client feedback). Tested with 8 temp orders (numbers 9001–9008) — all totals matched by hand; removed. verify: /dashboard, /menu
+2026-12-02 P1-18 done — shared reports.ts (kinds + labels, IST day bounds, max 366 days / 20k rows, ReportSchema of typed columns + rows + totals, reportToCsv: rupees with 2 decimals, IST times, quoting, formula-injection guard; tested). API GET /v1/reports/:kind?from&to (owner/manager): sales (per IST day), orders (every order; totals skip cancelled), items (dish + size), payments (received only, who took it), gst (invoiced non-cancelled orders by HSN + rate, item tax per line exactly as billing, fees line carries the rest so totals match bills; CGST rounds down like the printed bill), customers (all, lifetime). Admin /reports: report list, date presets (today … this financial year) + custom dates, table with totals (first 200 rows), Download CSV with BOM for Excel. Tested with temp orders 9101–9103 + customer + payment: every figure matched by hand, CSV bytes checked; removed. verify: /reports

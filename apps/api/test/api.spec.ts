@@ -499,3 +499,23 @@ describe('dashboard', () => {
     expect(res.body.code).toBe('validation_failed');
   });
 });
+
+describe('reports', () => {
+  const auth = async (user: string) => ({ Authorization: `Bearer ${await token(user)}` });
+
+  it('is for owners and managers, knows its report names and checks dates', async () => {
+    const srv = app.getHttpServer();
+    const q = '?from=2026-12-01&to=2026-12-02';
+    await request(srv)
+      .get(`/v1/reports/sales${q}`)
+      .set(await auth(CASHIER_USER))
+      .expect(403);
+    const h = await auth(STAFF_USER);
+    await request(srv).get(`/v1/reports/salary${q}`).set(h).expect(400);
+    const res = await request(srv)
+      .get('/v1/reports/sales?from=2026-12-02&to=2026-12-01')
+      .set(h)
+      .expect(400);
+    expect(res.body.details[0].path).toBe('from');
+  });
+});

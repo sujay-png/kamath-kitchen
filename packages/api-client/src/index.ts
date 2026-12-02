@@ -2,6 +2,9 @@ import {
   ApiErrorSchema,
   CustomerDetailSchema,
   DashboardSchema,
+  ReportSchema,
+  type Report,
+  type ReportKind,
   type Dashboard,
   type DashboardRange,
   CustomerListSchema,
@@ -170,6 +173,8 @@ export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClie
     },
     dashboard: (range: DashboardRange = 'today'): Promise<Dashboard> =>
       request(`/v1/dashboard?range=${range}`, DashboardSchema),
+    report: (kind: ReportKind, from: string, to: string): Promise<Report> =>
+      request(`/v1/reports/${kind}?from=${from}&to=${to}`, ReportSchema),
     customers: {
       list: (q: CustomerListQuery = {}): Promise<CustomerList> => {
         const p = new URLSearchParams(

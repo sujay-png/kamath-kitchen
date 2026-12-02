@@ -80,3 +80,7 @@ Customers are keyed by phone per store (E.164, normalized on save), created auto
 ## D-19 Dashboard numbers (2026-12-02)
 
 Net sales = order totals (GST included) of non-cancelled orders by placed time, in IST. "Today" compares with the same weekday last week up to the same time of day (a Monday is never judged against a Sunday); 7/30 days compare with the previous 7/30 days up to the same point. Figures are computed on read with SQL aggregates (no stored daily totals) — fine at this kitchen's volume; add a daily rollup table only if it gets slow. "Needs attention" is always right now, not the chosen period. Chart colours: brand red bars for the current period, #71717a line for the comparison (checked with the dataviz validator: contrast and colour-blind separation pass).
+
+## D-20 Reports (2026-12-02)
+
+Reports are built on request by the API (plain SQL/Prisma) and returned as JSON: typed columns, rows and totals. The browser shows them and turns the same JSON into CSV (shared `reportToCsv`) — no export queue, no files stored. Replaces the BullMQ/XLSX/PDF plan in spec §6 for P1: at this kitchen's volume (hundreds of orders a day) a year of orders is a few MB and comes back in well under a second; revisit if a report gets slow. Limits: 366 days and 20,000 rows per report. Sales figures leave cancelled orders out everywhere. GST summary covers invoiced orders only and treats sales as intra-state.

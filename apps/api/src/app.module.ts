@@ -7,6 +7,8 @@ import { CustomersController } from './customers/customers.controller.js';
 import { CustomersService } from './customers/customers.service.js';
 import { DashboardController } from './dashboard/dashboard.controller.js';
 import { DashboardService } from './dashboard/dashboard.service.js';
+import { ReportsController } from './reports/reports.controller.js';
+import { ReportsService } from './reports/reports.service.js';
 import { ErrorFilter } from './common/error.filter.js';
 import { ENV, loadEnv, type Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
@@ -38,6 +40,7 @@ export class AppModule {
         OrdersController,
         CustomersController,
         DashboardController,
+        ReportsController,
       ],
       providers: [
         { provide: ENV, useValue: env },
@@ -45,6 +48,7 @@ export class AppModule {
         PrismaService,
         CustomersService,
         DashboardService,
+        ReportsService,
         TokenVerifier,
         MenuService,
         OrdersService,

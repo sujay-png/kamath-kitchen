@@ -8,3 +8,4 @@ export * from './words.js';
 export * from './store-settings.js';
 export * from './customer-contracts.js';
 export * from './dashboard.js';
+export * from './reports.js';
