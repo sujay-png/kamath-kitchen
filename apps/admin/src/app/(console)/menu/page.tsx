@@ -1,7 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Search, Star } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus, Search } from 'lucide-react';
 import { ApiRequestError } from '@kfe/api-client';
 import { formatINR, type MenuProduct, type MenuResponse, type MenuVariant } from '@kfe/shared';
 import {
@@ -282,7 +282,10 @@ export default function MenuPage() {
               <THead>
                 <TR>
                   <TH>Dish</TH>
-                  <TH>Sizes · price · stock today</TH>
+                  <TH className="w-0">Available</TH>
+                  <TH>Size</TH>
+                  <TH align="right">Price</TH>
+                  <TH>Stock today</TH>
                   <TH className="w-0" />
                 </TR>
               </THead>
@@ -290,39 +293,45 @@ export default function MenuPage() {
                 {visible.map((r) => (
                   <TR key={r.id}>
                     <TD className="align-top">
-                      <p className="flex items-center gap-1.5 font-semibold">
-                        {r.name}
-                        {r.isBestseller ? (
-                          <Star
-                            className="size-3.5 fill-amber-500 text-amber-500"
-                            aria-label="Bestseller"
-                          />
-                        ) : null}
-                      </p>
+                      <p className="font-semibold">{r.name}</p>
                       <p className="mt-0.5 text-xs text-ink-muted">
                         {r.categoryNames.join(', ') || 'No category'}
+                        {r.isBestseller ? (
+                          <span className="text-ink-soft"> · Bestseller</span>
+                        ) : null}
                         {r.status === 'hidden' ? (
                           <span className="text-warning"> · Hidden from website</span>
                         ) : null}
                       </p>
                     </TD>
+                    {/* One line per size; every column uses the same row height so they line up. */}
                     <TD className="align-top">
-                      <ul className="flex flex-col gap-1.5">
-                        {r.variants.map((v) => (
-                          <li key={v.id} className="flex items-center gap-3">
-                            <Switch
-                              checked={v.isAvailable}
-                              onCheckedChange={(on) => void toggleSize(r.id, v, on)}
-                              label={`${r.name} ${v.name} available`}
-                            />
-                            <span className="w-20 text-[13px] text-ink-soft">{v.name}</span>
-                            <span className="w-16 text-[13px] font-semibold tabular-nums">
-                              {formatINR(v.pricePaise)}
-                            </span>
-                            <StockText v={v} />
-                          </li>
-                        ))}
-                      </ul>
+                      <SizeCells r={r}>
+                        {(v) => (
+                          <Switch
+                            checked={v.isAvailable}
+                            onCheckedChange={(on) => void toggleSize(r.id, v, on)}
+                            label={`${r.name} ${v.name} available`}
+                          />
+                        )}
+                      </SizeCells>
+                    </TD>
+                    <TD className="align-top">
+                      <SizeCells r={r}>
+                        {(v) => <span className="text-[13px] text-ink-soft">{v.name}</span>}
+                      </SizeCells>
+                    </TD>
+                    <TD align="right" className="align-top">
+                      <SizeCells r={r} className="items-end">
+                        {(v) => (
+                          <span className="text-[13px] font-semibold">
+                            {formatINR(v.pricePaise)}
+                          </span>
+                        )}
+                      </SizeCells>
+                    </TD>
+                    <TD className="align-top">
+                      <SizeCells r={r}>{(v) => <StockText v={v} />}</SizeCells>
                     </TD>
                     <TD className="align-top">
                       {canEdit ? (
@@ -430,4 +439,24 @@ function mapVariant(
     categories: m.categories.map((c) => ({ ...c, products: c.products.map(fix) })),
     uncategorized: m.uncategorized.map(fix),
   };
+}
+
+function SizeCells({
+  r,
+  children,
+  className,
+}: {
+  r: MenuProduct;
+  children: (v: MenuProduct['variants'][number]) => ReactNode;
+  className?: string;
+}) {
+  return (
+    <ul className={cn('flex flex-col', className)}>
+      {r.variants.map((v) => (
+        <li key={v.id} className="flex h-7 items-center">
+          {children(v)}
+        </li>
+      ))}
+    </ul>
+  );
 }

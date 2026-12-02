@@ -5,6 +5,8 @@ import { StaffCache } from './auth/staff-cache.js';
 import { JWKS, TokenVerifier, supabaseJwks } from './auth/token-verifier.js';
 import { CustomersController } from './customers/customers.controller.js';
 import { CustomersService } from './customers/customers.service.js';
+import { DashboardController } from './dashboard/dashboard.controller.js';
+import { DashboardService } from './dashboard/dashboard.service.js';
 import { ErrorFilter } from './common/error.filter.js';
 import { ENV, loadEnv, type Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
@@ -35,12 +37,14 @@ export class AppModule {
         StaffController,
         OrdersController,
         CustomersController,
+        DashboardController,
       ],
       providers: [
         { provide: ENV, useValue: env },
         { provide: JWKS, useFactory: supabaseJwks, inject: [ENV] },
         PrismaService,
         CustomersService,
+        DashboardService,
         TokenVerifier,
         MenuService,
         OrdersService,

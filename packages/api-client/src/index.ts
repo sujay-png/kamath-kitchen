@@ -1,6 +1,9 @@
 import {
   ApiErrorSchema,
   CustomerDetailSchema,
+  DashboardSchema,
+  type Dashboard,
+  type DashboardRange,
   CustomerListSchema,
   CustomerLookupSchema,
   type CustomerDetail,
@@ -165,6 +168,8 @@ export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClie
           body: JSON.stringify(body),
         }),
     },
+    dashboard: (range: DashboardRange = 'today'): Promise<Dashboard> =>
+      request(`/v1/dashboard?range=${range}`, DashboardSchema),
     customers: {
       list: (q: CustomerListQuery = {}): Promise<CustomerList> => {
         const p = new URLSearchParams(

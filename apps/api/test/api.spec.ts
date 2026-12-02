@@ -482,3 +482,20 @@ describe('customers', () => {
     expect(res.body.details[0].path).toBe('gstin');
   });
 });
+
+describe('dashboard', () => {
+  const auth = async (user: string) => ({ Authorization: `Bearer ${await token(user)}` });
+
+  it('is for owners and managers only and validates the range', async () => {
+    const srv = app.getHttpServer();
+    await request(srv)
+      .get('/v1/dashboard')
+      .set(await auth(CASHIER_USER))
+      .expect(403);
+    const res = await request(srv)
+      .get('/v1/dashboard?range=forever')
+      .set(await auth(STAFF_USER))
+      .expect(400);
+    expect(res.body.code).toBe('validation_failed');
+  });
+});

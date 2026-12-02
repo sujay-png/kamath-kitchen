@@ -76,3 +76,7 @@ Store profile lives in `stores` columns; everything else (delivery fee/free-abov
 ## D-18 Customers (2026-12-02)
 
 Customers are keyed by phone per store (E.164, normalized on save), created automatically by orders; there is no manual "add customer" (a customer without an order has nothing to show). Totals (orders, spent, last order) are computed from orders on read, not stored — no counters to drift; revisit with a materialized view only if the list gets slow. Cancelled orders don't count toward totals. Delivery addresses from phone orders go into the address book automatically, matched loosely on house/street + area so the same place isn't saved twice; area is stored in addresses.line2. Staff notes on a customer show in Quick bill when their number is typed.
+
+## D-19 Dashboard numbers (2026-12-02)
+
+Net sales = order totals (GST included) of non-cancelled orders by placed time, in IST. "Today" compares with the same weekday last week up to the same time of day (a Monday is never judged against a Sunday); 7/30 days compare with the previous 7/30 days up to the same point. Figures are computed on read with SQL aggregates (no stored daily totals) — fine at this kitchen's volume; add a daily rollup table only if it gets slow. "Needs attention" is always right now, not the chosen period. Chart colours: brand red bars for the current period, #71717a line for the comparison (checked with the dataviz validator: contrast and colour-blind separation pass).
