@@ -3,6 +3,8 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './auth/auth.guard.js';
 import { StaffCache } from './auth/staff-cache.js';
 import { JWKS, TokenVerifier, supabaseJwks } from './auth/token-verifier.js';
+import { CouponsController } from './coupons/coupons.controller.js';
+import { CouponsService } from './coupons/coupons.service.js';
 import { CustomersController } from './customers/customers.controller.js';
 import { CustomersService } from './customers/customers.service.js';
 import { DashboardController } from './dashboard/dashboard.controller.js';
@@ -41,6 +43,7 @@ export class AppModule {
         CustomersController,
         DashboardController,
         ReportsController,
+        CouponsController,
       ],
       providers: [
         { provide: ENV, useValue: env },
@@ -49,6 +52,7 @@ export class AppModule {
         CustomersService,
         DashboardService,
         ReportsService,
+        CouponsService,
         TokenVerifier,
         MenuService,
         OrdersService,

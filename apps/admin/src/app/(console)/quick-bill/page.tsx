@@ -9,6 +9,7 @@ import {
   formatINR,
   priceOrder,
   rupeesToPaise,
+  type CouponCheck,
   type MenuResponse,
 } from '@kfe/shared';
 import { Button, Card, EmptyState, Input, Kbd, PageHeader, Segmented, Switch, cn } from '@kfe/ui';
@@ -118,8 +119,30 @@ export default function QuickBillPage() {
   const delivery = d.kind === 'phone_delivery';
   const fillName = useCallback((name: string) => setD((x) => ({ ...x, name })), []);
 
-  // Live bill preview with the same calculator the API uses (coupon is checked on save).
+  // Live bill preview with the same calculator the API uses.
   const subtotal = d.lines.reduce((a, l) => a + l.unitPricePaise * l.quantity, 0);
+
+  // Coupon: ask the API (same rules as saving), then preview the discount locally.
+  const [couponCheck, setCouponCheck] = useState<CouponCheck | null>(null);
+  const code = d.coupon.trim();
+  useEffect(() => {
+    if (!code) {
+      setCouponCheck(null);
+      return;
+    }
+    let alive = true;
+    const t = setTimeout(() => {
+      api.coupons.check(code, subtotal, d.phone.trim() || undefined).then(
+        (r) => alive && setCouponCheck(r),
+        () => alive && setCouponCheck(null),
+      );
+    }, 300);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [code, subtotal, d.phone]);
+  const couponRule = couponCheck?.ok ? couponCheck.rule : null;
   const autoFee = store ? deliveryFeeFor(store.settings, subtotal) : 0;
   const feePaise = delivery
     ? d.feeTouched
@@ -136,8 +159,9 @@ export default function QuickBillPage() {
         })),
         deliveryFee: delivery ? { amountPaise: feePaise } : undefined,
         roundToRupee: store?.settings.billing.roundToRupee ?? false,
+        coupon: couponRule,
       }),
-    [d.lines, delivery, feePaise, store],
+    [d.lines, delivery, feePaise, store, couponRule],
   );
 
   function add({ product, variant }: PickedSize) {
@@ -461,6 +485,12 @@ export default function QuickBillPage() {
                 <dt>Items</dt>
                 <dd>{formatINR(preview.subtotalPaise)}</dd>
               </div>
+              {preview.discountPaise > 0 ? (
+                <div>
+                  <dt>Coupon {preview.coupon?.code}</dt>
+                  <dd className="text-success">− {formatINR(preview.discountPaise)}</dd>
+                </div>
+              ) : null}
               {delivery ? (
                 <div className="items-center">
                   <dt>Delivery fee</dt>
@@ -511,6 +541,18 @@ export default function QuickBillPage() {
                 aria-label="Note"
               />
             </div>
+            {code && couponCheck ? (
+              <p
+                className={cn(
+                  'mt-1.5 text-xs',
+                  couponCheck.ok ? 'text-success' : 'font-medium text-danger',
+                )}
+              >
+                {couponCheck.ok
+                  ? `${couponCheck.rule?.code}: ${couponCheck.message}`
+                  : couponCheck.message}
+              </p>
+            ) : null}
 
             <Segmented
               label="Payment"

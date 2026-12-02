@@ -539,3 +539,29 @@ describe('refunds', () => {
     expect(res.body.details[0].path).toBe('reason');
   });
 });
+
+describe('coupons', () => {
+  const auth = async (user: string) => ({ Authorization: `Bearer ${await token(user)}` });
+
+  it('lets cashiers check codes but not manage coupons', async () => {
+    const srv = app.getHttpServer();
+    const h = await auth(CASHIER_USER);
+    await request(srv).get('/v1/coupons').set(h).expect(403);
+    await request(srv)
+      .post('/v1/coupons')
+      .set(h)
+      .send({ code: 'NEW', type: 'flat', value: 100 })
+      .expect(403);
+    await request(srv).get('/v1/coupons/check?subtotal=100').set(h).expect(400);
+  });
+
+  it('validates coupon fields', async () => {
+    const res = await request(app.getHttpServer())
+      .post('/v1/coupons')
+      .set(await auth(STAFF_USER))
+      .send({ code: 'has space', type: 'percent', value: 20_000 })
+      .expect(400);
+    const paths = res.body.details.map((d: { path: string }) => d.path);
+    expect(paths).toEqual(expect.arrayContaining(['code']));
+  });
+});

@@ -88,3 +88,7 @@ Reports are built on request by the API (plain SQL/Prisma) and returned as JSON:
 ## D-21 Refunds (2026-12-02)
 
 A refund is a payment row with a negative amount (so a cash-up of the Payments report nets out) plus orders.refunded_paise. amount_paid_paise stays what was collected; refundable = paid − refunded. Only owners and managers record refunds, always with a reason; staff give the money first, then record it (no payment gateway refunds until Razorpay in P2). Allowed on any paid order: in full after a cancel (the panel opens by itself), or in part as goodwill on a finished order. Sales figures are by order and are not reduced by goodwill refunds — the Refunded column shows them next to sales.
+
+## D-22 Coupons (2026-12-02)
+
+One rule set (packages/shared couponBlock + evaluateCoupon, API findUsableCoupon) decides whether a code works — the Quick bill preview and order creation always agree, and the website will reuse it. Uses are counted with a conditional UPDATE (used_count < total_limit) so the last use can't be taken twice, and given back when an order is cancelled. Per-customer limits count non-cancelled orders by phone number. Coupons are paused, never deleted (orders reference them). Dates are whole IST days; ends_at is stored as the start of the day after the last day. Banners/storefront sections are deferred to P2 with the website design.

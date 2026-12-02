@@ -26,6 +26,7 @@ import {
 import type { z } from 'zod';
 import type { StaffPrincipal } from '../auth/auth.types.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { findUsableCoupon, returnCouponUse, takeCouponUse } from '../coupons/coupons.service.js';
 import { rememberAddress } from '../customers/customers.service.js';
 
 type CreateData = z.output<typeof CreateOrderSchema>;
@@ -398,38 +399,12 @@ export class OrdersService {
       }
 
       // 3. Coupon.
-      const coupon = input.couponCode
-        ? await tx.coupon.findFirst({ where: { storeId, code: input.couponCode, active: true } })
-        : null;
+      // Same rules as the Quick bill preview (shared couponBlock + per-customer limit).
+      let coupon: Awaited<ReturnType<typeof findUsableCoupon>>['coupon'] = null;
       if (input.couponCode) {
-        const now = new Date();
-        if (
-          !coupon ||
-          (coupon.startsAt && coupon.startsAt > now) ||
-          (coupon.endsAt && coupon.endsAt < now)
-        ) {
-          throw new BadRequestException({
-            code: 'coupon_invalid',
-            message: `Coupon ${input.couponCode} is not valid.`,
-          });
-        }
-        if (coupon.totalLimit !== null && coupon.usedCount >= coupon.totalLimit) {
-          throw new BadRequestException({
-            code: 'coupon_used_up',
-            message: `Coupon ${coupon.code} has been fully used.`,
-          });
-        }
-        if (coupon.perCustomerLimit !== null && customer) {
-          const used = await tx.order.count({
-            where: { couponId: coupon.id, customerId: customer.id, status: { not: 'cancelled' } },
-          });
-          if (used >= coupon.perCustomerLimit) {
-            throw new BadRequestException({
-              code: 'coupon_limit',
-              message: `This customer has already used ${coupon.code}.`,
-            });
-          }
-        }
+        const found = await findUsableCoupon(tx, storeId, input.couponCode, customer?.id ?? null);
+        if (found.problem) throw new BadRequestException(found.problem);
+        coupon = found.coupon;
       }
 
       // 4. Price (shared calculator, prices include GST).
@@ -579,8 +554,7 @@ export class OrdersService {
         },
         select: { id: true },
       });
-      if (coupon)
-        await tx.coupon.update({ where: { id: coupon.id }, data: { usedCount: { increment: 1 } } });
+      if (coupon) await takeCouponUse(tx, coupon);
       void store.isAcceptingOrders; // counter/phone orders are allowed even when the website is paused
       return order.id;
     });
@@ -613,6 +587,7 @@ export class OrdersService {
           invoiceNumber: true,
           totalPaise: true,
           amountPaidPaise: true,
+          couponId: true,
           items: { select: { variantId: true, quantity: true } },
           store: { select: { invoicePrefix: true } },
         },
@@ -675,6 +650,7 @@ export class OrdersService {
       });
 
       if (input.action === 'cancel') {
+        if (o.couponId) await returnCouponUse(tx, o.couponId);
         for (const it of o.items) {
           if (!it.variantId) continue;
           await tx.$executeRaw`

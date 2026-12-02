@@ -1,5 +1,11 @@
 import {
   ApiErrorSchema,
+  CouponCheckSchema,
+  CouponListSchema,
+  CouponSchema,
+  type Coupon,
+  type CouponCheck,
+  type CouponInput,
   CustomerDetailSchema,
   DashboardSchema,
   ReportSchema,
@@ -181,6 +187,21 @@ export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClie
       request(`/v1/dashboard?range=${range}`, DashboardSchema),
     report: (kind: ReportKind, from: string, to: string): Promise<Report> =>
       request(`/v1/reports/${kind}?from=${from}&to=${to}`, ReportSchema),
+    coupons: {
+      list: async (): Promise<Coupon[]> => (await request('/v1/coupons', CouponListSchema)).coupons,
+      create: (body: CouponInput): Promise<Coupon> =>
+        request('/v1/coupons', CouponSchema, { method: 'POST', body: JSON.stringify(body) }),
+      update: (id: string, body: CouponInput): Promise<Coupon> =>
+        request(`/v1/coupons/${encodeURIComponent(id)}`, CouponSchema, {
+          method: 'PUT',
+          body: JSON.stringify(body),
+        }),
+      check: (code: string, subtotalPaise: number, phone?: string): Promise<CouponCheck> => {
+        const p = new URLSearchParams({ code, subtotal: String(subtotalPaise) });
+        if (phone) p.set('phone', phone);
+        return request(`/v1/coupons/check?${p}`, CouponCheckSchema);
+      },
+    },
     customers: {
       list: (q: CustomerListQuery = {}): Promise<CustomerList> => {
         const p = new URLSearchParams(
