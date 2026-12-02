@@ -25,6 +25,7 @@ import {
 import type { z } from 'zod';
 import type { StaffPrincipal } from '../auth/auth.types.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { rememberAddress } from '../customers/customers.service.js';
 
 type CreateData = z.output<typeof CreateOrderSchema>;
 type ActionData = z.output<typeof OrderActionInputSchema>;
@@ -50,7 +51,7 @@ export function normalizePhone(raw: string): string {
   return `+${digits}`;
 }
 
-const summarySelect = {
+export const summarySelect = {
   id: true,
   number: true,
   channel: true,
@@ -78,7 +79,7 @@ const summarySelect = {
   },
 } as const;
 
-type SummaryRow = {
+export type SummaryRow = {
   id: string;
   number: number;
   channel: OrderSummary['channel'];
@@ -108,7 +109,7 @@ function statusSince(r: SummaryRow): Date {
   return (col && r[col]) || r.placedAt;
 }
 
-const toSummary = (r: SummaryRow): OrderSummary => {
+export const toSummary = (r: SummaryRow): OrderSummary => {
   const addr = (r.addressSnapshot ?? null) as { area?: string } | null;
   return {
     id: r.id,
@@ -384,6 +385,10 @@ export class OrdersService {
             select: { id: true },
           })
         : null;
+
+      if (customer && input.address && input.fulfilment === 'delivery') {
+        await rememberAddress(tx, customer.id, input.address);
+      }
 
       // 3. Coupon.
       const coupon = input.couponCode

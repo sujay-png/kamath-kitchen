@@ -12,6 +12,7 @@ import {
   type MenuResponse,
 } from '@kfe/shared';
 import { Button, Card, EmptyState, Input, Kbd, PageHeader, Segmented, Switch, cn } from '@kfe/ui';
+import { CustomerHint } from '@/components/quick-bill/customer-hint';
 import { DishPicker, type PickedSize } from '@/components/quick-bill/dish-picker';
 import { Field } from '@/components/field-label';
 import { api } from '@/lib/api';
@@ -115,6 +116,7 @@ export default function QuickBillPage() {
 
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setD((x) => ({ ...x, [k]: v }));
   const delivery = d.kind === 'phone_delivery';
+  const fillName = useCallback((name: string) => setD((x) => ({ ...x, name })), []);
 
   // Live bill preview with the same calculator the API uses (coupon is checked on save).
   const subtotal = d.lines.reduce((a, l) => a + l.unitPricePaise * l.quantity, 0);
@@ -355,6 +357,21 @@ export default function QuickBillPage() {
                 />
               </Field>
             </div>
+            <CustomerHint
+              phone={d.phone}
+              name={d.name}
+              delivery={delivery}
+              line1={d.line1}
+              onName={fillName}
+              onAddress={(a) =>
+                setD((x) => ({
+                  ...x,
+                  line1: a.line1,
+                  area: a.area ?? '',
+                  landmark: a.landmark ?? '',
+                }))
+              }
+            />
             {delivery ? (
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <div className="col-span-2">

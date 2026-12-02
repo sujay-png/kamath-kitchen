@@ -6,3 +6,4 @@ export * from './order-machine.js';
 export * from './order-contracts.js';
 export * from './words.js';
 export * from './store-settings.js';
+export * from './customer-contracts.js';

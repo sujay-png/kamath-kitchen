@@ -457,3 +457,28 @@ describe('orders', () => {
     expect(res.body.code).toBe('validation_failed');
   });
 });
+
+describe('customers', () => {
+  const auth = async (user: string) => ({ Authorization: `Bearer ${await token(user)}` });
+
+  it('answers a short phone lookup without touching the database', async () => {
+    const res = await request(app.getHttpServer())
+      .get('/v1/customers/lookup?phone=98450')
+      .set(await auth(CASHIER_USER))
+      .expect(200);
+    expect(res.body).toEqual({ customer: null });
+  });
+
+  it('validates list query, ids and edits', async () => {
+    const h = await auth(STAFF_USER);
+    const srv = app.getHttpServer();
+    await request(srv).get('/v1/customers?sort=loudest').set(h).expect(400);
+    await request(srv).get('/v1/customers/not-a-uuid').set(h).expect(400);
+    const res = await request(srv)
+      .patch('/v1/customers/cccccccc-cccc-4ccc-8ccc-cccccccccccc')
+      .set(h)
+      .send({ gstin: 'nope' })
+      .expect(400);
+    expect(res.body.details[0].path).toBe('gstin');
+  });
+});

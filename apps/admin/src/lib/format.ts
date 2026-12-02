@@ -32,3 +32,17 @@ export const todayIST = () =>
 
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
 export const waHref = (phone: string) => `https://wa.me/${phone.replace(/[^\d]/g, '')}`;
+
+export const dateIST = (iso: string) =>
+  new Intl.DateTimeFormat('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+    timeZone: IST,
+  }).format(new Date(iso));
+
+/** +919845012345 → +91 98450 12345 (other numbers unchanged). */
+export const phoneLabel = (phone: string) => {
+  const m = /^\+91(\d{5})(\d{5})$/.exec(phone);
+  return m ? `+91 ${m[1]} ${m[2]}` : phone;
+};

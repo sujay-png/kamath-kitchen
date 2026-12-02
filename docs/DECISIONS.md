@@ -72,3 +72,7 @@ Printing uses the browser's print dialog (no print server): the console opens /p
 ## D-17 Store settings (2026-12-02)
 
 Store profile lives in `stores` columns; everything else (delivery fee/free-above/minimum/areas, pickup, weekly hours, round-off, bill footer) is one JSON `stores.settings` validated by `StoreSettingsSchema` in packages/shared, which fills defaults so old or partial JSON always reads. The API applies settings when pricing orders (fee, round-off, minimum, delivery/pickup off) — clients only preview. Hours are in IST as HH:MM, no overnight shifts. Only owners/managers change settings; the console keeps one cached copy (`useStore`) and updates every screen after a save.
+
+## D-18 Customers (2026-12-02)
+
+Customers are keyed by phone per store (E.164, normalized on save), created automatically by orders; there is no manual "add customer" (a customer without an order has nothing to show). Totals (orders, spent, last order) are computed from orders on read, not stored — no counters to drift; revisit with a materialized view only if the list gets slow. Cancelled orders don't count toward totals. Delivery addresses from phone orders go into the address book automatically, matched loosely on house/street + area so the same place isn't saved twice; area is stored in addresses.line2. Staff notes on a customer show in Quick bill when their number is typed.

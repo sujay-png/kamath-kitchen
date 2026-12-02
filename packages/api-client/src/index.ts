@@ -1,5 +1,14 @@
 import {
   ApiErrorSchema,
+  CustomerDetailSchema,
+  CustomerListSchema,
+  CustomerLookupSchema,
+  type CustomerDetail,
+  type CustomerList,
+  type CustomerListQuery,
+  type CustomerLookup,
+  type SaveAddress,
+  type UpdateCustomer,
   MeSchema,
   OrderDetailSchema,
   OrderListSchema,
@@ -155,6 +164,42 @@ export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClie
           method: 'POST',
           body: JSON.stringify(body),
         }),
+    },
+    customers: {
+      list: (q: CustomerListQuery = {}): Promise<CustomerList> => {
+        const p = new URLSearchParams(
+          Object.entries(q)
+            .filter(([, v]) => v !== undefined && v !== '')
+            .map(([k, v]) => [k, String(v)]),
+        );
+        return request(`/v1/customers${p.size ? `?${p}` : ''}`, CustomerListSchema);
+      },
+      get: (id: string): Promise<CustomerDetail> =>
+        request(`/v1/customers/${encodeURIComponent(id)}`, CustomerDetailSchema),
+      lookup: (phone: string): Promise<CustomerLookup> =>
+        request(`/v1/customers/lookup?phone=${encodeURIComponent(phone)}`, CustomerLookupSchema),
+      update: (id: string, body: UpdateCustomer): Promise<CustomerDetail> =>
+        request(`/v1/customers/${encodeURIComponent(id)}`, CustomerDetailSchema, {
+          method: 'PATCH',
+          body: JSON.stringify(body),
+        }),
+      addAddress: (id: string, body: SaveAddress): Promise<CustomerDetail> =>
+        request(`/v1/customers/${encodeURIComponent(id)}/addresses`, CustomerDetailSchema, {
+          method: 'POST',
+          body: JSON.stringify(body),
+        }),
+      updateAddress: (id: string, addressId: string, body: SaveAddress): Promise<CustomerDetail> =>
+        request(
+          `/v1/customers/${encodeURIComponent(id)}/addresses/${encodeURIComponent(addressId)}`,
+          CustomerDetailSchema,
+          { method: 'PUT', body: JSON.stringify(body) },
+        ),
+      removeAddress: (id: string, addressId: string): Promise<CustomerDetail> =>
+        request(
+          `/v1/customers/${encodeURIComponent(id)}/addresses/${encodeURIComponent(addressId)}`,
+          CustomerDetailSchema,
+          { method: 'DELETE' },
+        ),
     },
     staff: {
       list: async (): Promise<StaffMember[]> => (await request('/v1/staff', StaffListSchema)).staff,

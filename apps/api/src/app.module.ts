@@ -3,6 +3,8 @@ import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { AuthGuard } from './auth/auth.guard.js';
 import { StaffCache } from './auth/staff-cache.js';
 import { JWKS, TokenVerifier, supabaseJwks } from './auth/token-verifier.js';
+import { CustomersController } from './customers/customers.controller.js';
+import { CustomersService } from './customers/customers.service.js';
 import { ErrorFilter } from './common/error.filter.js';
 import { ENV, loadEnv, type Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
@@ -32,11 +34,13 @@ export class AppModule {
         MenuController,
         StaffController,
         OrdersController,
+        CustomersController,
       ],
       providers: [
         { provide: ENV, useValue: env },
         { provide: JWKS, useFactory: supabaseJwks, inject: [ENV] },
         PrismaService,
+        CustomersService,
         TokenVerifier,
         MenuService,
         OrdersService,
