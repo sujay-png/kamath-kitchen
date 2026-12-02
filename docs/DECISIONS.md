@@ -68,3 +68,7 @@ Supabase Realtime postgres_changes on `orders` is only a "something changed" sig
 ## D-16 Printing (2026-12-01)
 
 Printing uses the browser's print dialog (no print server): the console opens /print/<order> in a new tab and prints it. Default slip is kitchen ticket + dashed tear line + customer bill on one 80 mm roll (client request: their kitchen has separate KOT software, so the ticket stub is torn off and handed over). Separate bill-only, ticket-only and A4 invoice layouts are on the same page. Silent printing (no dialog) would need the browser in kiosk mode or a local print helper — not done.
+
+## D-17 Store settings (2026-12-02)
+
+Store profile lives in `stores` columns; everything else (delivery fee/free-above/minimum/areas, pickup, weekly hours, round-off, bill footer) is one JSON `stores.settings` validated by `StoreSettingsSchema` in packages/shared, which fills defaults so old or partial JSON always reads. The API applies settings when pricing orders (fee, round-off, minimum, delivery/pickup off) — clients only preview. Hours are in IST as HH:MM, no overnight shifts. Only owners/managers change settings; the console keeps one cached copy (`useStore`) and updates every screen after a save.

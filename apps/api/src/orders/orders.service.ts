@@ -12,6 +12,7 @@ import {
   formatINR,
   formatInvoiceNumber,
   priceOrder,
+  readSettings,
   type CreateOrderSchema,
   type OrderActionInputSchema,
   type OrderDetail,
@@ -302,8 +303,25 @@ export class OrdersService {
     const id = await this.prisma.db.$transaction(async (tx) => {
       const store = await tx.store.findUniqueOrThrow({
         where: { id: storeId },
-        select: { invoicePrefix: true, isAcceptingOrders: true },
+        select: { invoicePrefix: true, isAcceptingOrders: true, settings: true },
       });
+      const settings = readSettings(store.settings);
+      if (input.fulfilment === 'delivery' && !settings.delivery.enabled) {
+        throw new BadRequestException({
+          code: 'delivery_off',
+          message: 'Delivery is switched off in Settings.',
+        });
+      }
+      if (
+        input.fulfilment === 'pickup' &&
+        input.channel !== 'counter' &&
+        !settings.pickup.enabled
+      ) {
+        throw new BadRequestException({
+          code: 'pickup_off',
+          message: 'Pickup is switched off in Settings.',
+        });
+      }
 
       // 1. Dishes: must exist in this store, be on sale, and in stock.
       const ids = [...new Set(input.items.map((i) => i.variantId))];
@@ -424,7 +442,18 @@ export class OrdersService {
               minOrderPaise: coupon.minOrderPaise,
             }
           : null,
+        roundToRupee: settings.billing.roundToRupee,
       });
+      if (
+        input.fulfilment === 'delivery' &&
+        settings.delivery.minOrderPaise > 0 &&
+        priced.subtotalPaise < settings.delivery.minOrderPaise
+      ) {
+        throw new BadRequestException({
+          code: 'below_minimum',
+          message: `Delivery orders need at least ${formatINR(settings.delivery.minOrderPaise)} of items.`,
+        });
+      }
       if (priced.coupon && !priced.coupon.applied) {
         throw new BadRequestException({
           code: 'coupon_minimum',

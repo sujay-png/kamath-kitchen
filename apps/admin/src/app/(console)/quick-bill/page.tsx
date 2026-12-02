@@ -4,11 +4,18 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Minus, Plus, Trash2 } from 'lucide-react';
 import { ApiRequestError } from '@kfe/api-client';
-import { formatINR, priceOrder, rupeesToPaise, type MenuResponse } from '@kfe/shared';
+import {
+  deliveryFeeFor,
+  formatINR,
+  priceOrder,
+  rupeesToPaise,
+  type MenuResponse,
+} from '@kfe/shared';
 import { Button, Card, EmptyState, Input, Kbd, PageHeader, Segmented, Switch, cn } from '@kfe/ui';
 import { DishPicker, type PickedSize } from '@/components/quick-bill/dish-picker';
 import { Field } from '@/components/field-label';
 import { api } from '@/lib/api';
+import { useStore } from '@/lib/use-store';
 
 type Kind = 'takeaway' | 'phone_pickup' | 'phone_delivery';
 type PayMode = 'cash' | 'upi' | 'card' | 'later';
@@ -37,9 +44,6 @@ type Draft = {
 };
 type Held = { id: string; at: string; label: string; draft: Draft };
 
-// Until delivery settings exist (P1-15): store defaults from the seed.
-const DEFAULT_FEE_PAISE = 3000;
-const FREE_DELIVERY_ABOVE_PAISE = 49_900;
 const HELD_KEY = 'kfe.heldBills';
 const PRINT_KEY = 'kfe.printAfterSave';
 
@@ -88,6 +92,7 @@ export default function QuickBillPage() {
   } | null>(null);
   const [held, setHeld] = useState<Held[]>([]);
   const searchRef = useRef<HTMLInputElement>(null);
+  const { store } = useStore();
 
   const loadMenu = useCallback(async () => {
     try {
@@ -113,7 +118,7 @@ export default function QuickBillPage() {
 
   // Live bill preview with the same calculator the API uses (coupon is checked on save).
   const subtotal = d.lines.reduce((a, l) => a + l.unitPricePaise * l.quantity, 0);
-  const autoFee = subtotal >= FREE_DELIVERY_ABOVE_PAISE ? 0 : DEFAULT_FEE_PAISE;
+  const autoFee = store ? deliveryFeeFor(store.settings, subtotal) : 0;
   const feePaise = delivery
     ? d.feeTouched
       ? rupeesToPaise(Number(d.feeRupees) || 0)
@@ -128,8 +133,9 @@ export default function QuickBillPage() {
           taxRateBps: l.taxRateBps,
         })),
         deliveryFee: delivery ? { amountPaise: feePaise } : undefined,
+        roundToRupee: store?.settings.billing.roundToRupee ?? false,
       }),
-    [d.lines, delivery, feePaise],
+    [d.lines, delivery, feePaise, store],
   );
 
   function add({ product, variant }: PickedSize) {
@@ -459,6 +465,15 @@ export default function QuickBillPage() {
                 <dt>GST included</dt>
                 <dd>{formatINR(preview.taxPaise)}</dd>
               </div>
+              {preview.roundOffPaise ? (
+                <div>
+                  <dt>Round off</dt>
+                  <dd>
+                    {preview.roundOffPaise > 0 ? '+' : '−'}
+                    {formatINR(Math.abs(preview.roundOffPaise))}
+                  </dd>
+                </div>
+              ) : null}
               <div className="pt-1.5 text-base font-bold">
                 <dt className="!text-ink">Total</dt>
                 <dd>{formatINR(preview.totalPaise)}</dd>

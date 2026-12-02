@@ -28,6 +28,7 @@ import {
   type StaffMember,
   type Store,
   type UpdateStaff,
+  type UpdateStore,
 } from '@kfe/shared';
 import { z, type ZodType } from 'zod';
 
@@ -86,6 +87,8 @@ export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClie
   return {
     me: (): Promise<Me> => request('/v1/me', MeSchema),
     store: (): Promise<Store> => request('/v1/store', StoreSchema),
+    updateStore: (body: UpdateStore): Promise<Store> =>
+      request('/v1/store', StoreSchema, { method: 'PATCH', body: JSON.stringify(body) }),
     menu: (opts: { includeHidden?: boolean } = {}): Promise<MenuResponse> =>
       request(`/v1/menu${opts.includeHidden ? '?includeHidden=true' : ''}`, MenuResponseSchema),
     dishes: {

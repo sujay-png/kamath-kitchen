@@ -335,7 +335,8 @@ function Receipt({ o, s }: { o: OrderDetail; s: Store }) {
         <PaymentLine o={o} />
       </div>
       <div className="t-center t-small t-mt">
-        Thank you! Order again on WhatsApp{s.whatsapp ? ` ${s.whatsapp}` : ''}
+        {s.settings.billing.footerNote}
+        {s.whatsapp ? ` · WhatsApp ${s.whatsapp}` : ''}
       </div>
     </section>
   );

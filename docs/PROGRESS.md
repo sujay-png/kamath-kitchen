@@ -2,13 +2,13 @@
 
 ## Now
 
-- Phase: P1 (admin dashboard). `main` has P1-01…P1-11; P1-13 on branch feat/p1-13-printing (not merged yet).
-- Next task: P1-15 Settings (store details incl. GSTIN/FSSAI/phone — printed on bills; delivery fee rules used by Quick bill), then P1-14 Customers, P1-12 refunds.
+- Phase: P1 (admin dashboard). `main` has P1-01…P1-11 + P1-13; P1-15 on branch feat/p1-15-settings (not merged yet).
+- Next task: P1-14 Customers (list, profile, addresses, order history), then P1-12 refunds, P1-17 Dashboard.
 - DB has 0 orders; next real order #79, first invoice KFE-2627-00001. Owner kamathfoodadmin@gmail.com. Run: `pnpm dev` from the project folder; if API changes don't show up, restart `pnpm dev` (nest watch can serve a stale build).
-- Owner to-do: Supabase → Authentication → leaked-password protection; add GSTIN/FSSAI/phone once Settings exists.
+- Owner to-do: Supabase → Authentication → leaked-password protection; enter GSTIN/FSSAI/phone in Settings → Store details; add SUPABASE_SECRET_KEY to apps/api/.env for staff invites.
 - In progress: —
 - Last reviewed sha: —
-- Dev: `pnpm install` · `pnpm dev` (admin :3000, API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
+- Dev: `pnpm install` · `pnpm dev` (admin :3000 — or :3001 if busy, then set CORS_ORIGINS to include it — API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
 - Blockers: Razorpay test keys, Meta WhatsApp Cloud API app + approved OTP template, client data export (products/customers/orders CSV).
 
 ## P1 — Admin dashboard (spec §5–7, §10–13)
@@ -27,7 +27,7 @@
 - [ ] P1-12 Payments: record cash/UPI/card ✅ (done in P1-08), COD collection on deliver ✅, refunds (cancelled paid orders log refundDuePaise) — remaining: refund flow
 - [x] P1-13 Invoices: gapless FY numbering, kitchen ticket + bill on one 80mm slip with tear line (client request), 80mm bill, A4 tax invoice / PDF, print audit trail
 - [ ] P1-14 Customers: list, profile, addresses
-- [ ] P1-15 Settings: store, checkout, delivery zones/fees, packaging, payments, invoice, notifications, hours
+- [x] P1-15 Settings: store details (GSTIN/FSSAI/contact/address/invoice prefix), delivery fee/free-above/minimum/areas, pickup on/off, weekly hours, round-off + bill footer, live accepting-orders switch (payments → P1-12/P2; packaging/notifications deferred)
 - [ ] P1-16 Marketing: coupons, banners, storefront sections
 - [ ] P1-17 Dashboard KPIs + sales chart + top dishes + low stock
 - [ ] P1-18 Reports: orders, items, daily sales, payments, GST (CSV/XLSX/PDF via BullMQ)
@@ -56,7 +56,8 @@
 
 ## Follow-ups
 
-- Quick bill uses hard-coded delivery defaults (₹30, free above ₹499) until delivery settings exist (P1-15); coupon is only checked on save (no preview of the discount yet).
+- Quick bill: coupon is only checked on save (no preview of the discount yet).
+- Settings: "Accepting orders" and opening hours are stored and shown but not yet enforced on staff-made orders (they matter for the website in P2). Delivery is one flat fee for now; distance-based zones (shipping_zones table) not built.
 - Quick bill: no barcode scanning yet (products have no barcodes).
 
 - Realtime does not send DELETE events (Supabase cannot filter deletes by store). Orders are never deleted in the app (only cancelled), so boards only go stale after manual DB deletes — press Refresh.
@@ -84,3 +85,4 @@
 2026-12-01 P1-10 done — migration orders_realtime: private.is_store_staff() + SELECT policy on orders for active staff, orders added to supabase_realtime publication (anon gets [] via REST; helper not exposed). Admin LiveOrdersProvider: Realtime postgres_changes on orders (store filter) → debounced refetch from API, chime (Web Audio) + desktop notification for new orders, sidebar badge with new-order count, live/connecting/offline indicator, 60s fallback poll, sound toggle saved per browser. Orders page reloads on change (no 10s polling). Tested: server-created order appeared without reload + chime; server-side accept moved card to Preparing; test data removed. verify: /orders shows "Live"
 2026-12-01 P1-11 done — Admin /quick-bill: dish tiles from live menu (search with Enter-to-add, category chips, inline size picker, sold-out/low-stock, in-bill counts), bill panel (Counter / Phone·Pickup / Phone·Delivery, phone+name, address for delivery, qty steppers, auto delivery fee editable, GST preview via shared priceOrder, coupon + kitchen note, Cash/UPI/Card/Pay later, send-straight-to-kitchen switch), save via POST /v1/orders (Ctrl+Enter), field errors from API, hold/resume bills (browser storage, max 10). Bug found in test and fixed: switching order type now resets payment default (phone = Pay later). Tested in browser: delivery #79 ₹360 + counter #80 ₹60 saved with invoices, appeared live on board; test data removed. verify: /quick-bill
 2026-12-01 P1-13 done — /print/[id]?kind=combined|receipt|kot|invoice&auto=1 (browser print, 80mm @page or A4). Combined = kitchen ticket (big order no., type, items, notes, no prices) + dashed ✂ tear line + customer bill (store header, invoice no., items, totals, GST 5% split CGST/SGST, payment line) — requested by client so the top can be torn off for the kitchen. A4: HSN/SAC, taxable/GST per line, tax summary by rate, amount in words (shared words.ts, Indian lakh/crore, 100% covered). "Tax Invoice" title only when store GSTIN is set. API: order lines now include discount/taxRateBps/hsnCode; POST /v1/orders/:id/printed logs a "printed" event and stamps kotPrintedAt. Print button in order panel; Quick bill "Print after saving" switch (opens tab on click to avoid popup blockers) + reprint link. Tested in browser with a temp order (removed). verify: open any order → Print
+2026-12-02 P1-15 done — shared store-settings (zod defaults, readSettings tolerant of bad JSON, deliveryFeeFor, openNow in IST, formatHHMM) + UpdateStoreSchema (GSTIN/FSSAI/pincode/prefix checks; blanks → null). API: GET /v1/store returns settings with defaults; PATCH /v1/store (owner/manager); order create refuses delivery/pickup when off (counter exempt), enforces delivery minimum, rounds when on. Admin: Settings → Store details, Settings → Ordering & delivery, sidebar Accepting-orders switch saves + "Closes 9:30 PM" from today's hours, Quick bill fee from settings + Round off line, bill footer note from settings; useStore() shared cache. Bug found in browser test and fixed: regexes had lost their backslashes (real pincodes were refused) — test with real values added. Tested in browser: bad GSTIN/fee refused, saves OK, accepting switch off→reload→on, Quick bill fee ₹30. Store data left as it was. verify: pnpm -F @kfe/shared test; /settings/store, /settings/ordering

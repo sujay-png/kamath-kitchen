@@ -3,6 +3,7 @@
  * Zod schemas are the single source of truth for request/response shapes (decision D-11).
  */
 import { z } from 'zod';
+import { StoreSettingsSchema } from './store-settings.js';
 
 export const StaffRoleSchema = z.enum(['owner', 'manager', 'cashier', 'kitchen', 'rider']);
 export type StaffRole = z.infer<typeof StaffRoleSchema>;
@@ -25,15 +26,77 @@ export const StoreSchema = z.object({
   fssaiNo: z.string().nullable(),
   phone: z.string().nullable(),
   whatsapp: z.string().nullable(),
+  email: z.string().nullable(),
   addressLine1: z.string().nullable(),
+  addressLine2: z.string().nullable(),
   city: z.string().nullable(),
   state: z.string().nullable(),
   pincode: z.string().nullable(),
   timezone: z.string(),
   invoicePrefix: z.string(),
   isAcceptingOrders: z.boolean(),
+  settings: StoreSettingsSchema,
 });
 export type Store = z.infer<typeof StoreSchema>;
+
+const optText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .transform((v) => (v === '' ? null : v))
+    .nullable();
+
+export const UpdateStoreSchema = z
+  .object({
+    name: z.string().trim().min(1, 'Enter the store name').max(80),
+    legalName: optText(120),
+    gstin: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(
+        /^(\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z])?$/,
+        'GSTIN is 15 characters, e.g. 29ABCDE1234F1Z5',
+      )
+      .transform((v) => (v === '' ? null : v))
+      .nullable(),
+    fssaiNo: z
+      .string()
+      .trim()
+      .regex(/^(\d{14})?$/, 'FSSAI licence number is 14 digits')
+      .transform((v) => (v === '' ? null : v))
+      .nullable(),
+    phone: optText(20),
+    whatsapp: optText(20),
+    email: z
+      .string()
+      .trim()
+      .email('Enter a valid email')
+      .or(z.literal(''))
+      .transform((v) => (v === '' ? null : v))
+      .nullable(),
+    addressLine1: optText(120),
+    addressLine2: optText(120),
+    city: optText(40),
+    state: optText(40),
+    pincode: z
+      .string()
+      .trim()
+      .regex(/^(\d{6})?$/, 'Pincode is 6 digits')
+      .transform((v) => (v === '' ? null : v))
+      .nullable(),
+    invoicePrefix: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9]{2,6}$/, '2–6 letters or digits, e.g. KFE'),
+    isAcceptingOrders: z.boolean(),
+    settings: StoreSettingsSchema,
+  })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, 'Nothing to update');
+export type UpdateStore = z.input<typeof UpdateStoreSchema>;
 
 // ── Me (signed-in staff member) ─────────────────────────
 

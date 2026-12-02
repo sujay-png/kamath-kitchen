@@ -4,9 +4,10 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Bell, LogOut, Menu as MenuIcon, Plus, Search, X } from 'lucide-react';
-import { canAccess, type StaffRole } from '@kfe/shared';
+import { canAccess, formatHHMM, openNow, type StaffRole } from '@kfe/shared';
 import { Card, EmptyState, IconButton, Input, Kbd, Switch, buttonClass, cn } from '@kfe/ui';
 import { NAV, titleFor } from '@/lib/nav';
+import { useStore } from '@/lib/use-store';
 import { useLiveOrders } from './live-orders';
 import { useStaff } from './staff-provider';
 
@@ -101,8 +102,26 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
 function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void }) {
   const { me, signOut } = useStaff();
   const { newCount } = useLiveOrders();
-  const [accepting, setAccepting] = useState(true);
+  const { store, update } = useStore();
+  const [saving, setSaving] = useState(false);
+  const accepting = store?.isAcceptingOrders ?? true;
+  const hours = store ? openNow(store.settings) : null;
+  const hoursText = !hours
+    ? ''
+    : hours.closesAt === null
+      ? 'Closed today'
+      : hours.open
+        ? `Closes ${formatHHMM(hours.closesAt)}`
+        : `Hours ${formatHHMM(hours.today.open)}–${formatHHMM(hours.today.close)}`;
   const canManage = me.role === 'owner' || me.role === 'manager';
+  async function toggleAccepting(v: boolean) {
+    setSaving(true);
+    try {
+      await update({ isAcceptingOrders: v });
+    } finally {
+      setSaving(false);
+    }
+  }
   return (
     <nav className="flex h-full flex-col px-2.5 py-3.5" aria-label="Main">
       <div className="mb-2.5 flex items-center gap-2.5 border-b border-line-subtle px-2 pb-3.5">
@@ -174,12 +193,13 @@ function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void 
               >
                 {accepting ? 'Accepting orders' : 'Paused'}
               </p>
-              <p className="text-xs text-ink-muted">Closes 9:30 PM</p>
+              <p className="text-xs text-ink-muted">{hoursText}</p>
             </div>
             <Switch
               className="ml-auto"
               checked={accepting}
-              onCheckedChange={setAccepting}
+              disabled={!store || saving}
+              onCheckedChange={(v) => void toggleAccepting(v)}
               label="Accepting orders"
             />
           </div>
