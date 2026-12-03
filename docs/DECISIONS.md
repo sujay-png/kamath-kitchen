@@ -92,3 +92,7 @@ A refund is a payment row with a negative amount (so a cash-up of the Payments r
 ## D-22 Coupons (2026-12-02)
 
 One rule set (packages/shared couponBlock + evaluateCoupon, API findUsableCoupon) decides whether a code works — the Quick bill preview and order creation always agree, and the website will reuse it. Uses are counted with a conditional UPDATE (used_count < total_limit) so the last use can't be taken twice, and given back when an order is cancelled. Per-customer limits count non-cancelled orders by phone number. Coupons are paused, never deleted (orders reference them). Dates are whole IST days; ends_at is stored as the start of the day after the last day. Banners/storefront sections are deferred to P2 with the website design.
+
+## D-23 Hosting (2026-12-03)
+
+Confirms D-02: admin (and later the website) on Vercel, API on Railway, data on Supabase Mumbai, Firebase only for push (FCM) and rider location. Railway over a VPS (no server upkeep for a live ordering system nobody looks after full-time) and over Fly.io (dashboard-driven, one company workspace with a project per client and per-client usage, built-in staging/production environments). Trade-off: Railway's nearest region is Singapore, so each query crosses to the Mumbai database (small, acceptable for counter use). The API ships as a Docker image (apps/api/Dockerfile) so it can move to Fly.io's Mumbai region or a VPS without code changes. Schema migrations stay a manual step before deploy; the API never migrates on start-up.

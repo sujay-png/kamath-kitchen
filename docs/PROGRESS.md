@@ -2,11 +2,11 @@
 
 ## Now
 
-- Phase: P1 (admin dashboard). `main` has P1-01…P1-15, P1-17, P1-18; P1-16 (coupons) on branch feat/p1-16-coupons (not merged yet).
-- Next task: P1-20 deploy (admin → Vercel, API → Railway/Render, Sentry; needs owner accounts) and P1-19 legacy import (blocked on client's data export). Then P2 starts with the website redesign.
+- Phase: P1 (admin dashboard). `main` has P1-01…P1-18. P1-20 (deploy) repo side on branch feat/p1-20-deploy: Dockerfile, Railway + Vercel config, docs/DEPLOY.md.
+- Next task: finish P1-20 once the owner has a GitHub org, Railway workspace and Vercel team (follow docs/DEPLOY.md), then UAT with the client. P1-19 legacy import is blocked on the client's data export. Then P2 starts with the website redesign.
 - DB has 0 orders; next real order #79, first invoice KFE-2627-00001. Owner kamathfoodadmin@gmail.com. Run: `pnpm dev` from the project folder; if API changes don't show up, restart `pnpm dev` (nest watch can serve a stale build).
 - Owner to-do: Supabase → Authentication → leaked-password protection; enter GSTIN/FSSAI/phone in Settings → Store details; add SUPABASE_SECRET_KEY to apps/api/.env for staff invites.
-- In progress: —
+- In progress: P1-20 — waiting on owner accounts (GitHub org, Railway, Vercel; Sentry later).
 - Last reviewed sha: —
 - Dev: `pnpm install` · `pnpm dev` (admin :3000 — or :3001 if busy, then set CORS_ORIGINS to include it — API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
 - Blockers: Razorpay test keys, Meta WhatsApp Cloud API app + approved OTP template, client data export (products/customers/orders CSV).
@@ -32,7 +32,7 @@
 - [x] P1-17 Dashboard KPIs + sales chart + top dishes + low stock (+ channels, sales breakdown, needs-attention; live refresh)
 - [x] P1-18 Reports: daily sales, orders, dishes sold, payments, GST summary (HSN/rate, CGST/SGST), customers — on-screen + CSV (XLSX/PDF + GSTR-1 JSON deferred; no BullMQ, see D-20)
 - [ ] P1-19 Legacy import script (dedupe products → variants, review CSV first)
-- [ ] P1-20 Deploy: admin → Vercel, API → Railway, envs, Sentry; UAT with client
+- [ ] P1-20 Deploy: admin → Vercel, API → Railway, envs, Sentry; UAT with client — repo side done (API Dockerfile + railway.json, admin vercel.json, production env checks, /ui hidden in production, docs/DEPLOY.md); accounts, first deploy, Sentry and UAT left
 
 ## P2 — Customer website (spec §8, §10–11)
 
