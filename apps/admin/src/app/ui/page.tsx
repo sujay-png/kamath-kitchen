@@ -120,7 +120,7 @@ export default function UiKitPage() {
             <Input
               leading={<Search />}
               placeholder="Search orders, customers, dishes"
-              trailing={<Kbd>Ctrl K</Kbd>}
+              trailing={<Kbd>F3</Kbd>}
             />
             <div className="flex items-center justify-between rounded-lg border border-line px-3 py-2.5">
               <div>

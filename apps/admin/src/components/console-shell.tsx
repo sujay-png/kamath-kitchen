@@ -64,8 +64,9 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
           <span className="text-[13px] font-semibold text-ink">{titleFor(pathname)}</span>
           <Input
             leading={<Search />}
+            id="console-search"
             placeholder="Search orders, customers, dishes"
-            trailing={<Kbd>Ctrl K</Kbd>}
+            trailing={<Kbd>F3</Kbd>}
             wrapperClassName="ml-auto hidden w-80 md:flex"
             aria-label="Search"
           />
@@ -94,7 +95,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
           )}
         </main>
       </div>
-      {canBill ? <GlobalShortcuts /> : null}
+      <GlobalShortcuts canBill={canBill} />
     </div>
   );
 }
@@ -221,18 +222,27 @@ function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void 
   );
 }
 
-/** F2 opens Quick bill from anywhere in the console. */
-function GlobalShortcuts() {
+/**
+ * F2 opens Quick bill, F3 goes to the search box, from anywhere in the console.
+ * (Not Ctrl+K: Chrome keeps that for its own address-bar search.)
+ */
+function GlobalShortcuts({ canBill }: { canBill: boolean }) {
   const router = useRouter();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'F2') {
+      if (e.key === 'F2' && canBill) {
         e.preventDefault();
         router.push('/quick-bill');
+      }
+      if (e.key === 'F3') {
+        e.preventDefault(); // instead of the browser's "find next"
+        const box = document.getElementById('console-search') as HTMLInputElement | null;
+        box?.focus();
+        box?.select();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [router]);
+  }, [router, canBill]);
   return null;
 }

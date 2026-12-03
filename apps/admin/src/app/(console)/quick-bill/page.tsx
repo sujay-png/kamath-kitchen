@@ -16,6 +16,7 @@ import { Button, Card, EmptyState, Input, Kbd, PageHeader, Segmented, Switch, cn
 import { CustomerHint } from '@/components/quick-bill/customer-hint';
 import { DishPicker, type PickedSize } from '@/components/quick-bill/dish-picker';
 import { Field } from '@/components/field-label';
+import { PrintDialog } from '@/components/print-dialog';
 import { api } from '@/lib/api';
 import { useStore } from '@/lib/use-store';
 
@@ -86,6 +87,8 @@ export default function QuickBillPage() {
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [printAfterSave, setPrintAfterSave] = useState(true);
+  /** Order shown in the print pop-up. */
+  const [printing, setPrinting] = useState<string | null>(null);
   const [saved, setSaved] = useState<{
     id: string;
     number: number;
@@ -204,8 +207,6 @@ export default function QuickBillPage() {
     setSaving(true);
     setError(null);
     setErrors({});
-    // Open the print tab now, while the click still counts as the user's action (popup blockers).
-    const printTab = printAfterSave ? window.open('', '_blank') : null;
     try {
       const o = await api.orders.create({
         channel: d.kind === 'takeaway' ? 'counter' : 'phone',
@@ -231,12 +232,12 @@ export default function QuickBillPage() {
         startPreparing: d.toKitchen,
       });
       setSaved({ id: o.id, number: o.number, invoice: o.invoiceNumber, total: o.totalPaise });
-      if (printTab) printTab.location.href = `/print/${o.id}?kind=combined&auto=1`;
       setD(emptyDraft(d.kind));
       void loadMenu(); // stock changed
-      searchRef.current?.focus();
+      // Print in a pop-up on this page (works after Ctrl+Enter too; no popup blocker).
+      if (printAfterSave) setPrinting(o.id);
+      else searchRef.current?.focus();
     } catch (e) {
-      printTab?.close();
       if (
         e instanceof ApiRequestError &&
         e.code === 'validation_failed' &&
@@ -610,14 +611,13 @@ export default function QuickBillPage() {
                 <CheckCircle2 className="size-4" />
                 Order #{saved.number} saved · {formatINR(saved.total)}
                 {saved.invoice ? ` · ${saved.invoice}` : ''}
-                <a
-                  href={`/print/${saved.id}?kind=combined&auto=1`}
-                  target="_blank"
-                  rel="noreferrer"
+                <button
+                  type="button"
+                  onClick={() => setPrinting(saved.id)}
                   className="ml-auto text-ink underline underline-offset-2"
                 >
                   Print
-                </a>
+                </button>
                 <Link href="/orders" className="text-ink underline underline-offset-2">
                   Board
                 </Link>
@@ -650,6 +650,13 @@ export default function QuickBillPage() {
           </div>
         </Card>
       </div>
+      <PrintDialog
+        orderId={printing}
+        onClose={() => {
+          setPrinting(null);
+          searchRef.current?.focus();
+        }}
+      />
     </>
   );
 }

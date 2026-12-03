@@ -12,10 +12,11 @@ import {
   type Store,
 } from '@kfe/shared';
 import { api } from '@/lib/api';
+import { PRINT_MSG } from '@/components/print-dialog';
 
 /**
- * Printable layouts for one order. Opened in a new tab from the console; prints itself when
- * ?auto=1. The browser's print dialog picks the printer (thermal roll or A4 / Save as PDF).
+ * Printable layouts for one order. Shown in a pop-up over the console (?embed=1, PrintDialog)
+ * or on its own; prints itself when ?auto=1. The browser's print dialog picks the printer (thermal roll or A4 / Save as PDF).
  *
  *   kind=combined  80 mm: kitchen ticket ✂ tear line ✂ customer bill (default)
  *   kind=receipt   80 mm: customer bill only
@@ -56,6 +57,9 @@ export default function PrintPage({ params }: { params: Promise<{ id: string }> 
     KINDS.some((k) => k.value === search.get('kind')) ? search.get('kind') : 'combined'
   ) as Kind;
   const auto = search.get('auto') === '1';
+  const embedded =
+    search.get('embed') === '1' && typeof window !== 'undefined' && window.parent !== window;
+  const tell = (msg: string) => window.parent.postMessage(msg, window.location.origin);
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [store, setStore] = useState<Store | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -71,6 +75,14 @@ export default function PrintPage({ params }: { params: Promise<{ id: string }> 
         setError(e instanceof ApiRequestError ? e.message : 'Could not load this order.'),
     );
   }, [id]);
+
+  // In the pop-up: close it once the print dialog is done (printed or cancelled).
+  useEffect(() => {
+    if (!embedded) return;
+    const done = () => tell(PRINT_MSG.done);
+    window.addEventListener('afterprint', done);
+    return () => window.removeEventListener('afterprint', done);
+  });
 
   function doPrint() {
     window.print();
@@ -129,7 +141,7 @@ export default function PrintPage({ params }: { params: Promise<{ id: string }> 
         </button>
         <button
           type="button"
-          onClick={() => window.close()}
+          onClick={() => (embedded ? tell(PRINT_MSG.close) : window.close())}
           className="h-8 rounded-md border border-line px-3 text-[13px] font-semibold"
         >
           Close
