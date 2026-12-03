@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadEnv } from '../src/config/env.js';
+import { databaseLabel, loadEnv } from '../src/config/env.js';
 
 const db = 'postgresql://u:p@db.example.com:6543/postgres';
 
@@ -32,5 +32,19 @@ describe('loadEnv', () => {
 
   it('needs a database URL', () => {
     expect(() => loadEnv({})).toThrow(/DATABASE_URL/);
+  });
+});
+
+describe('databaseLabel', () => {
+  it('names the Supabase project without the password', () => {
+    const label = databaseLabel(
+      'postgresql://postgres.abcdefgh:s3cret@aws-0-ap-south-1.pooler.supabase.com:6543/postgres',
+    );
+    expect(label).toBe('Supabase project abcdefgh (aws-0-ap-south-1.pooler.supabase.com)');
+    expect(label).not.toContain('s3cret');
+  });
+
+  it('falls back to the host for other databases', () => {
+    expect(databaseLabel('postgresql://u:p@localhost:5432/db')).toBe('localhost');
   });
 });

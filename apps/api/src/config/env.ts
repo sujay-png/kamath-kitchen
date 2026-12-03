@@ -35,4 +35,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   return parsed.data;
 }
 
+/** Which database this process talks to (never the password), so dev vs live is obvious in logs. */
+export function databaseLabel(url: string): string {
+  try {
+    const u = new URL(url);
+    const ref = /^postgres\.(\w+)$/.exec(decodeURIComponent(u.username))?.[1];
+    return ref ? `Supabase project ${ref} (${u.hostname})` : u.hostname;
+  } catch {
+    return 'unreadable DATABASE_URL';
+  }
+}
+
 export const ENV = Symbol('ENV');

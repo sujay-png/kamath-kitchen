@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import { loadEnv } from './config/env.js';
+import { databaseLabel, loadEnv } from './config/env.js';
 
 async function bootstrap() {
   const env = loadEnv();
@@ -14,6 +14,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
   await app.listen(env.PORT);
   Logger.log(`API listening on http://localhost:${env.PORT}`, 'Bootstrap');
+  Logger.log(`Database: ${databaseLabel(env.DATABASE_URL)}`, 'Bootstrap');
 }
 
 void bootstrap();

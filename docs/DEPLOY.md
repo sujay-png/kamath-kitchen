@@ -65,6 +65,8 @@ The owner creates the accounts and pastes every secret into the dashboards. Secr
 
 ## Database migrations
 
+Two projects (D-24): DEV `ygpkaisgtstnlvmlsjwt` for local work and tests, LIVE `pfymhalgenovbfzfnhcp` for Railway. Apply a new migration to DEV, test, then apply it to LIVE before pushing the code.
+
 Migrations in `packages/db/prisma/migrations` are applied to the live database by hand (so far through the Supabase connector) **before** deploying code that needs them. The API never changes the schema on start-up. Do not run `prisma migrate deploy` against this database: there is no `_prisma_migrations` table (Supabase's own migration list records them instead), so Prisma would try to re-run every migration from the start.
 
 ## Updating
