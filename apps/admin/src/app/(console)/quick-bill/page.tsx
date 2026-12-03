@@ -164,7 +164,8 @@ export default function QuickBillPage() {
     [d.lines, delivery, feePaise, store, couponRule],
   );
 
-  function add({ product, variant }: PickedSize) {
+  // Stable, so the dish picker (hundreds of tiles) doesn't redraw while typing in the bill.
+  const add = useCallback(({ product, variant }: PickedSize) => {
     setSaved(null);
     setD((x) => {
       const i = x.lines.findIndex((l) => l.variantId === variant.id);
@@ -188,7 +189,7 @@ export default function QuickBillPage() {
         ],
       };
     });
-  }
+  }, []);
 
   const changeQty = (variantId: string, delta: number) =>
     setD((x) => ({
@@ -301,7 +302,10 @@ export default function QuickBillPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [save]);
 
-  const inBill = Object.fromEntries(d.lines.map((l) => [l.variantId, l.quantity]));
+  const inBill = useMemo(
+    () => Object.fromEntries(d.lines.map((l) => [l.variantId, l.quantity])),
+    [d.lines],
+  );
 
   return (
     <>
