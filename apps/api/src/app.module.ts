@@ -15,6 +15,7 @@ import { ErrorFilter } from './common/error.filter.js';
 import { ENV, loadEnv, type Env } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
 import { MenuController } from './menu/menu.controller.js';
+import { MenuPhotos } from './menu/menu-photos.js';
 import { MenuService } from './menu/menu.service.js';
 import { OrdersController } from './orders/orders.controller.js';
 import { OrdersService } from './orders/orders.service.js';
@@ -55,6 +56,7 @@ export class AppModule {
         CouponsService,
         TokenVerifier,
         MenuService,
+        MenuPhotos,
         OrdersService,
         StaffCache,
         AuthAdmin,

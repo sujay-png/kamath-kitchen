@@ -293,16 +293,36 @@ export default function MenuPage() {
                 {visible.map((r) => (
                   <TR key={r.id}>
                     <TD className="align-top">
-                      <p className="font-semibold">{r.name}</p>
-                      <p className="mt-0.5 text-xs text-ink-muted">
-                        {r.categoryNames.join(', ') || 'No category'}
-                        {r.isBestseller ? (
-                          <span className="text-ink-soft"> · Bestseller</span>
-                        ) : null}
-                        {r.status === 'hidden' ? (
-                          <span className="text-warning"> · Hidden from website</span>
-                        ) : null}
-                      </p>
+                      <div className="flex items-start gap-3">
+                        {r.images[0] ? (
+                          <img
+                            src={r.images[0]}
+                            alt=""
+                            loading="lazy"
+                            className="size-10 shrink-0 rounded-md border border-line object-cover"
+                          />
+                        ) : (
+                          <span
+                            aria-hidden
+                            className="size-10 shrink-0 rounded-md border border-dashed border-line"
+                          />
+                        )}
+                        <div>
+                          <p className="font-semibold">{r.name}</p>
+                          <p className="mt-0.5 text-xs text-ink-muted">
+                            {r.categoryNames.join(', ') || 'No category'}
+                            {r.isBestseller ? (
+                              <span className="text-ink-soft"> · Bestseller</span>
+                            ) : null}
+                            {r.status === 'hidden' ? (
+                              <span className="text-warning"> · Hidden from website</span>
+                            ) : null}
+                            {r.images.length ? null : (
+                              <span className="text-ink-soft"> · No photo</span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
                     </TD>
                     {/* One line per size; every column uses the same row height so they line up. */}
                     <TD className="align-top">

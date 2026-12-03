@@ -11,6 +11,7 @@ import type {
 import type { DishInputSchema } from '@kfe/shared';
 import type { z } from 'zod';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { MenuPhotos } from './menu-photos.js';
 
 type DishData = z.output<typeof DishInputSchema>;
 
@@ -59,7 +60,10 @@ export const slugify = (s: string): string =>
 
 @Injectable()
 export class MenuService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly photos: MenuPhotos,
+  ) {}
 
   // ── Read ────────────────────────────────────────────
 
@@ -111,6 +115,7 @@ export class MenuService {
 
   async createDish(storeId: string, input: DishData): Promise<MenuProduct> {
     await this.assertCategories(storeId, input.categoryIds);
+    this.photos.assertOwn(storeId, input.images);
     const slug = await this.uniqueSlug(storeId, input.name);
     const product = await this.prisma.db.$transaction(async (tx) => {
       const last = await tx.product.aggregate({ where: { storeId }, _max: { sortOrder: true } });
@@ -125,6 +130,7 @@ export class MenuService {
           status: input.status,
           taxRateBps: input.taxRateBps,
           hsnCode: input.hsnCode ?? null,
+          images: input.images ?? [],
           sortOrder: (last._max.sortOrder ?? 0) + 1,
           categories: { create: input.categoryIds.map((categoryId) => ({ categoryId })) },
           variants: {
@@ -149,11 +155,16 @@ export class MenuService {
   async updateDish(storeId: string, id: string, input: DishData): Promise<MenuProduct> {
     const existing = await this.prisma.db.product.findFirst({
       where: { id, storeId },
-      select: { id: true, name: true, variants: { select: { id: true } } },
+      select: { id: true, name: true, images: true, variants: { select: { id: true } } },
     });
     if (!existing)
       throw new NotFoundException({ code: 'dish_not_found', message: 'Dish not found.' });
     await this.assertCategories(storeId, input.categoryIds);
+    // Photos already on the dish stay allowed (imported ones live under the same prefix).
+    this.photos.assertOwn(
+      storeId,
+      input.images?.filter((u) => !existing.images.includes(u)),
+    );
 
     const known = new Set(existing.variants.map((v) => v.id));
     const unknown = input.variants.find((v) => v.id && !known.has(v.id));
@@ -205,10 +216,15 @@ export class MenuService {
           status: input.status,
           taxRateBps: input.taxRateBps,
           hsnCode: input.hsnCode ?? null,
+          ...(input.images ? { images: input.images } : {}),
         },
         select: productSelect,
       });
     });
+    if (input.images) {
+      const dropped = existing.images.filter((u) => !input.images!.includes(u));
+      if (dropped.length) void this.photos.remove(storeId, dropped);
+    }
     return toProduct(product as ProductRow);
   }
 

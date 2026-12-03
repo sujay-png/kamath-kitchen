@@ -3,10 +3,10 @@
 ## Now
 
 - Phase: P1 (admin dashboard). `main` has P1-01…P1-18 and is LIVE: admin https://kamath-kitchen.vercel.app (Vercel), API https://kfeapi-production.up.railway.app (Railway, Singapore). Push to `main` auto-deploys both (Railway waits for CI). Repo: github.com/sujay-png/kamath-kitchen (public, owner's choice).
-- Next task: P1-20 remainder — UAT with the client, Sentry (needs account). Before the client goes live: local dev must stop using the live database (see Follow-ups). P1-19 legacy import is blocked on the client's data export. Then P2 starts with the website redesign.
-- DB has 0 orders; next real order #79, first invoice KFE-2627-00001. Owner kamathfoodadmin@gmail.com. Run: `pnpm dev` from the project folder; if API changes don't show up, restart `pnpm dev` (nest watch can serve a stale build).
+- Next task: P1-19 finish — client checks data/legacy/review.csv (git-ignored; Shoopy export taken 2026-12-03), then run `apply` + `photos` on LIVE (D-25; LIVE needs migration 20261203000100_menu_photos first). Then P1-20 remainder (UAT, Sentry), then P2 website redesign.
+- Databases (D-24): LIVE `pfymhalgenovbfzfnhcp` (Railway/Vercel only, never test there) · DEV `ygpkaisgtstnlvmlsjwt` (local .env, all testing). Migrations: DEV first, then LIVE. LIVE has 0 orders; next real order #79, first invoice KFE-2627-00001. Owner kamathfoodadmin@gmail.com. Run: `pnpm dev` from the project folder; if API changes don't show up, restart `pnpm dev` (nest watch can serve a stale build).
 - Owner to-do: Supabase → Authentication → leaked-password protection; enter GSTIN/FSSAI/phone in Settings → Store details; add SUPABASE_SECRET_KEY to apps/api/.env for staff invites.
-- In progress: P1-20 — deployed and login checked; UAT + Sentry left. Owner: Railway trial (30 days / $5) → Hobby plan before it ends; check Vercel plan allows commercial use.
+- In progress: P1-19 — importer + photo upload built, DEV imported (740 dishes, 1,705 sizes, 22 categories, 9 customers, Shoopy photos copied). Local dev login: owner row added in DEV for the developer's account. P1-20 — deployed and login checked; UAT + Sentry left. Owner: Railway trial (30 days / $5) → Hobby plan before it ends; check Vercel plan allows commercial use.
 - Last reviewed sha: —
 - Dev: `pnpm install` · `pnpm dev` (admin :3000 — or :3001 if busy, then set CORS_ORIGINS to include it — API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
 - Blockers: Razorpay test keys, Meta WhatsApp Cloud API app + approved OTP template, client data export (products/customers/orders CSV).
@@ -31,7 +31,7 @@
 - [x] P1-16 Marketing: coupons (create/edit/pause, ₹ or % with cap, minimum, dates, total + per-customer limits, usage stats, Quick bill live preview). Banners/storefront sections moved to P2 (need approved website design + image uploads).
 - [x] P1-17 Dashboard KPIs + sales chart + top dishes + low stock (+ channels, sales breakdown, needs-attention; live refresh)
 - [x] P1-18 Reports: daily sales, orders, dishes sold, payments, GST summary (HSN/rate, CGST/SGST), customers — on-screen + CSV (XLSX/PDF + GSTR-1 JSON deferred; no BullMQ, see D-20)
-- [ ] P1-19 Legacy import script (dedupe products → variants, review CSV first)
+- [ ] P1-19 Legacy import script (dedupe products → variants, review CSV first) — built + dish photo upload (Menu → dish → Photos); DEV imported; LIVE waits for the client's review
 - [ ] P1-20 Deploy: admin → Vercel, API → Railway, envs, Sentry; UAT with client — repo side done (API Dockerfile + railway.json, admin vercel.json, production env checks, /ui hidden in production, docs/DEPLOY.md); first deploy done 2026-12-03; Sentry and UAT left
 
 ## P2 — Customer website (spec §8, §10–11)
@@ -56,8 +56,6 @@
 
 ## Follow-ups
 
-- Separate dev database before the client uses the live system: local `pnpm dev` and browser tests currently write to the live Supabase project.
-
 - Customers: wallet balance column unused until P2; profile shows the latest 20 orders only (full history via Reports → Orders).
 - Reports: CSV only (opens in Excel). XLSX/PDF, GSTR-1 JSON (B2B/B2CS tables), rider and abandoned-cart reports not built. GST summary assumes intra-state (CGST+SGST); inter-state/IGST to add when the website takes out-of-state orders.
 - Settings: "Accepting orders" and opening hours are stored and shown but not yet enforced on staff-made orders (they matter for the website in P2). Delivery is one flat fee for now; distance-based zones (shipping_zones table) not built.
@@ -65,7 +63,8 @@
 
 - Realtime does not send DELETE events (Supabase cannot filter deletes by store). Orders are never deleted in the app (only cancelled), so boards only go stale after manual DB deletes — press Refresh.
 
-- Dish photos: upload to Supabase Storage (bucket + signed upload URL from API) — not built yet; `products.images` column is ready.
+- Dish photos: photos picked but never saved (panel cancelled) stay in Storage; clean up with a periodic sweep if it matters. Quick bill tiles show no photos (speed).
+- Menu: categories are one level (Shoopy's tree flattened, D-25); add nesting only if the client wants Breakfast/Lunch groups back.
 - Menu: category add/rename uses the browser prompt dialog — replace with an inline form when polishing.
 - Menu: time-of-day availability (breakfast window) is stored per category but not editable in the UI yet.
 
@@ -95,3 +94,4 @@
 2026-12-02 P1-12 done — migration 20261202000100_order_refunded (orders.refunded_paise, applied via connector). Shared RecordRefundSchema; order detail bill has refundedPaise + refundablePaise; cancelled orders now show no amount due. API POST /v1/orders/:id/refunds (owner/manager; reason required; amount ≤ paid − refunded; optimistic lock on refunded_paise; negative payment row + refund_recorded event; payment status refunded / partially_refunded). Admin: order panel refund form (opens by itself on cancelled paid orders, "Give a refund…" link otherwise), refunds listed in red, payment labels Refund due / Refunded / Part refunded / Not paid; Dashboard "Cancelled, refund not given yet"; Reports: Refunded column in Daily sales + Orders, refunds as minus rows in Payments. Also: counter payments now show their amount in the activity log; bestseller star removed from Quick bill tiles. Tested end to end in a background tab (paid counter bill → cancel → over-refund blocked → ₹40 cash + ₹25 UPI → dashboard + reports checked); bug found and fixed (reason not pre-filled after cancelling with the panel open). Test data removed. verify: cancel a paid order → refund in its panel
 2026-12-02 P1-16 done (coupons) — shared coupons.ts (couponStatus live/scheduled/expired/used_up/paused, couponBlock messages, describeCoupon, CouponInputSchema, check schemas; tested). API /v1/coupons: list with orders/discount/sales per coupon, create, PUT edit (pause via active; never deleted), GET check (cashiers too) for Quick bill; order creation now uses the same findUsableCoupon + an atomic use counter (two bills can't take the last use); BUG FIXED: cancelling an order now gives its coupon use back. Admin /offers: coupon table + edit panel (dates as whole IST days); Quick bill checks the code as you type, shows why it doesn't apply ("Add ₹435 more to use KFE100") or the discount line. Tested in a background tab: duplicate code refused, TEST10 10%/₹50 cap (₹520 → ₹50 off, server agreed), use counted then returned on cancel, pause. Test data removed. Note: Settings → round totals to the rupee is ON in the live store (not changed by this task). verify: /offers, Quick bill with KFE100
 2026-12-03 P1-20 deployed — repo on GitHub, CI green; API on Railway (Dockerfile; start command pinned in railway.json because Railway's pre-filled pnpm start failed), admin on Vercel, Supabase Site URL + redirect set. Checked: /health ok + db up, /v1 without login 401, CORS allows only the Vercel origin, owner login works. verify: https://kfeapi-production.up.railway.app/health, https://kamath-kitchen.vercel.app
+2026-12-03 P1-19 progress — Shoopy export (1,756 rows) → import-legacy.ts plan/apply/photos (merges weight products + offline copies, sizes from name or weight, Saaru 1:2:3:4 guess flagged, flat categories, 9 real customers), migration menu_photos (public bucket), POST /v1/menu/photos + photo picker in dish panel (shrinks to WebP, main photo, remove deletes file), thumbnails in Menu list; DEV imported. Tests: db 9, api 43. verify: node packages/db/scripts/import-legacy.ts plan; localhost:3001/menu

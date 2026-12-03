@@ -11,3 +11,6 @@ coverage/
 *.log
 next-env.d.ts
 packages/db/src/generated/
+
+# Client data exports (customer/product data, never commit)
+/data/

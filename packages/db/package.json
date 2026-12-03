@@ -19,7 +19,8 @@
     "lint": "eslint src --ignore-pattern src/generated",
     "migrate:diff": "prisma migrate diff --from-migrations prisma/migrations --to-schema prisma/schema.prisma --script",
     "migrate:deploy": "prisma migrate deploy",
-    "studio": "prisma studio"
+    "studio": "prisma studio",
+    "test": "vitest run scripts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -32,6 +33,7 @@
     "dotenv": "^18.0.10",
     "eslint": "^10.16.0",
     "prisma": "7.10.1",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   }
 }

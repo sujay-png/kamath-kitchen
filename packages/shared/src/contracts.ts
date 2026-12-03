@@ -229,6 +229,27 @@ export const VariantInputSchema = z.object({
 });
 export type VariantInput = z.infer<typeof VariantInputSchema>;
 
+export const MAX_DISH_PHOTOS = 6;
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+/** 5 MB, same as the storage bucket limit. */
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+/** POST /v1/menu/photos — ask for a one-time upload link. */
+export const PhotoUploadRequestSchema = z.object({
+  contentType: z.enum(PHOTO_TYPES, { message: 'Use a JPG, PNG or WebP photo' }),
+  /** The dish it is for (empty while adding a new dish). */
+  productId: z.string().uuid().nullable().optional(),
+});
+export type PhotoUploadRequest = z.infer<typeof PhotoUploadRequestSchema>;
+
+export const PhotoUploadSchema = z.object({
+  /** PUT the file here (valid ~2 hours, once). */
+  uploadUrl: z.string().url(),
+  /** Public URL to save on the dish after the upload. */
+  url: z.string().url(),
+});
+export type PhotoUpload = z.infer<typeof PhotoUploadSchema>;
+
 export const DishInputSchema = z
   .object({
     name: z.string().trim().min(1, 'Enter a dish name').max(80),
@@ -244,6 +265,11 @@ export const DishInputSchema = z
       .refine((v) => [0, 500, 1200, 1800, 2800].includes(v), 'Pick a GST rate')
       .default(500),
     hsnCode: z.string().trim().max(10).nullable().optional(),
+    /** Photo URLs, first = main. Omit to keep the current photos. Must be this store's uploads. */
+    images: z
+      .array(z.string().url())
+      .max(MAX_DISH_PHOTOS, `At most ${MAX_DISH_PHOTOS} photos`)
+      .optional(),
     variants: z.array(VariantInputSchema).min(1, 'Add at least one size').max(12),
   })
   .refine((d) => new Set(d.variants.map((v) => v.name.toLowerCase())).size === d.variants.length, {

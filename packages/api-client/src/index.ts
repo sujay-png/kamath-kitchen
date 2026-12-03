@@ -26,6 +26,7 @@ import {
   OrderListSchema,
   MenuCategorySchema,
   MenuProductSchema,
+  PhotoUploadSchema,
   MenuVariantSchema,
   MenuResponseSchema,
   StaffListSchema,
@@ -43,6 +44,8 @@ import {
   type RecordRefund,
   type MenuCategory,
   type MenuProduct,
+  type PhotoUpload,
+  type PhotoUploadRequest,
   type MenuVariant,
   type VariantPatch,
   type Me,
@@ -122,6 +125,12 @@ export function createApiClient({ baseUrl, getToken, fetch: f = fetch }: ApiClie
       update: (id: string, body: DishInput): Promise<MenuProduct> =>
         request(`/v1/menu/dishes/${encodeURIComponent(id)}`, MenuProductSchema, {
           method: 'PUT',
+          body: JSON.stringify(body),
+        }),
+      /** One-time upload link; PUT the file to uploadUrl, then save url on the dish. */
+      photoUpload: (body: PhotoUploadRequest): Promise<PhotoUpload> =>
+        request('/v1/menu/photos', PhotoUploadSchema, {
+          method: 'POST',
           body: JSON.stringify(body),
         }),
     },

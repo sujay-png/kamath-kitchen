@@ -7,6 +7,7 @@ import { rupeesToPaise, type DishInput, type MenuProduct } from '@kfe/shared';
 import { Button, Drawer, DrawerSection, IconButton, Input, Segmented, Switch, cn } from '@kfe/ui';
 import { Field } from '@/components/field-label';
 import { api } from '@/lib/api';
+import { DishPhotos } from './dish-photos';
 
 type SizeDraft = {
   key: string;
@@ -50,6 +51,7 @@ export function DishDrawer({
   const [tax, setTax] = useState<number>(500);
   const [hsn, setHsn] = useState('');
   const [sizes, setSizes] = useState<SizeDraft[]>([]);
+  const [photos, setPhotos] = useState<string[]>([]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -66,6 +68,7 @@ export function DishDrawer({
       setStatus('active');
       setTax(500);
       setHsn('996331');
+      setPhotos([]);
       setSizes([{ key: newKey(), name: 'Regular', price: '', stock: '', isAvailable: true }]);
     } else {
       setName(dish.name);
@@ -75,6 +78,7 @@ export function DishDrawer({
       setStatus(dish.status === 'hidden' ? 'hidden' : 'active');
       setTax(dish.taxRateBps);
       setHsn(dish.hsnCode ?? '');
+      setPhotos(dish.images);
       setSizes(
         dish.variants.map((v) => ({
           key: v.id,
@@ -124,6 +128,7 @@ export function DishDrawer({
       status,
       taxRateBps: tax,
       hsnCode: hsn.trim() || null,
+      images: photos,
       variants,
     };
   }
@@ -263,6 +268,17 @@ export function DishDrawer({
               />
             </div>
           </div>
+        </DrawerSection>
+
+        <DrawerSection
+          title="Photos"
+          action={errors['images'] ? <span className="text-danger">{errors['images']}</span> : null}
+        >
+          <DishPhotos
+            productId={dish && dish !== 'new' ? dish.id : null}
+            photos={photos}
+            onChange={setPhotos}
+          />
         </DrawerSection>
 
         <DrawerSection

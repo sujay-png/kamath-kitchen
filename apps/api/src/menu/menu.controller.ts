@@ -15,6 +15,7 @@ import {
   CategoryPatchSchema,
   DishInputSchema,
   MenuQuerySchema,
+  PhotoUploadRequestSchema,
   ReorderSchema,
   VariantPatchSchema,
   type CategoryInput,
@@ -24,6 +25,8 @@ import {
   type MenuQuery,
   type MenuResponse,
   type MenuVariant,
+  type PhotoUpload,
+  type PhotoUploadRequest,
   type Reorder,
   type VariantPatch,
 } from '@kfe/shared';
@@ -31,13 +34,17 @@ import type { z } from 'zod';
 import { CurrentStaff, Roles } from '../auth/decorators.js';
 import type { StaffPrincipal } from '../auth/auth.types.js';
 import { ZodPipe } from '../common/zod.pipe.js';
+import { MenuPhotos } from './menu-photos.js';
 import { MenuService } from './menu.service.js';
 
 type DishData = z.output<typeof DishInputSchema>;
 
 @Controller()
 export class MenuController {
-  constructor(private readonly menu: MenuService) {}
+  constructor(
+    private readonly menu: MenuService,
+    private readonly photos: MenuPhotos,
+  ) {}
 
   /** GET /v1/menu?includeHidden=true — any signed-in staff member. */
   @Get('menu')
@@ -67,6 +74,16 @@ export class MenuController {
     @Body(new ZodPipe(DishInputSchema)) body: DishData,
   ): Promise<MenuProduct> {
     return this.menu.updateDish(staff.storeId, id, body);
+  }
+
+  /** POST /v1/menu/photos — one-time upload link for a dish photo. Managers. */
+  @Roles('manager')
+  @Post('menu/photos')
+  photoUpload(
+    @CurrentStaff() staff: StaffPrincipal,
+    @Body(new ZodPipe(PhotoUploadRequestSchema)) body: PhotoUploadRequest,
+  ): Promise<PhotoUpload> {
+    return this.photos.uploadUrl(staff.storeId, body);
   }
 
   /** PATCH /v1/menu/sizes/:id — sold-out switch, stock, price. Managers and cashiers. */
