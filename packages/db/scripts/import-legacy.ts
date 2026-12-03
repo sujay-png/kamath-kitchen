@@ -568,6 +568,10 @@ async function apply(args: Map<string, string>) {
 
     const keepProductIds: string[] = [];
     let sort = 0;
+    // Dishes A–Z (client request); categories are put A–Z below.
+    const byName = (a: string, b: string) =>
+      a.localeCompare(b, 'en', { sensitivity: 'base', numeric: true });
+    dishes.sort((a, b) => byName(a.name, b.name));
     for (const d of dishes) {
       const p = await client.query(
         `INSERT INTO products (store_id, name, slug, status, hsn_code, tax_rate_bps, sort_order, updated_at)
@@ -624,6 +628,13 @@ async function apply(args: Map<string, string>) {
        WHERE store_id = $1 AND NOT (id = ANY($2::uuid[])) AND status <> 'archived' RETURNING name`,
       [storeId, keepProductIds],
     );
+    const catNames = await client.query<{ id: string; name: string }>(
+      'SELECT id, name FROM categories WHERE id = ANY($1::uuid[])',
+      [[...catIds.values()]],
+    );
+    for (const [i, c] of catNames.rows.sort((a, b) => byName(a.name, b.name)).entries())
+      await client.query('UPDATE categories SET sort_order = $2 WHERE id = $1', [c.id, i + 1]);
+
     // Empty categories not in the sheet (children first, then their emptied parents).
     const emptyCats = { rowCount: 0 };
     for (let removed = -1; removed !== 0;) {
@@ -689,7 +700,7 @@ async function photos(args: Map<string, string>) {
     readRecords(args.get('review') ?? 'data/legacy/review.csv') as unknown as ReviewRow[],
   );
   const { env, client, ref } = connect(args);
-  const base = env.SUPABASE_URL?.replace(/\/$/, '');
+  const base = (env.SUPABASE_URL || `https://${ref}.supabase.co`).replace(/\/$/, '');
   const key = env.SUPABASE_SECRET_KEY;
   if (!base || !key) throw new Error('SUPABASE_URL and SUPABASE_SECRET_KEY are needed for photos');
   if (!base.includes(ref)) throw new Error(`SUPABASE_URL ${base} is not project ${ref}`);

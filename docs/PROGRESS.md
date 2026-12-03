@@ -3,10 +3,10 @@
 ## Now
 
 - Phase: P1 (admin dashboard). `main` has P1-01…P1-18 and is LIVE: admin https://kamath-kitchen.vercel.app (Vercel), API https://kfeapi-production.up.railway.app (Railway, Singapore). Push to `main` auto-deploys both (Railway waits for CI). Repo: github.com/sujay-png/kamath-kitchen (public, owner's choice).
-- Next task: P1-19 finish — client checks data/legacy/review.csv (git-ignored; Shoopy export taken 2026-12-03), then run `apply` + `photos` on LIVE (D-25; migration 20261203000100_menu_photos already applied to LIVE). Then P1-20 remainder (UAT, Sentry), then P2 website redesign.
-- Databases (D-24): LIVE `pfymhalgenovbfzfnhcp` (Railway/Vercel only, never test there) · DEV `ygpkaisgtstnlvmlsjwt` (local .env, all testing). Migrations: DEV first, then LIVE. LIVE has 0 orders; next real order #79, first invoice KFE-2627-00001. Owner kamathfoodadmin@gmail.com. Run: `pnpm dev` from the project folder; if API changes don't show up, restart `pnpm dev` (nest watch can serve a stale build).
+- Next task: P1-20 remainder — UAT with the client (checklist), Sentry (needs account); printer 58 mm / cut KOT once the model is known. Then P2 starts with the website redesign.
+- Databases (D-24): LIVE `pfymhalgenovbfzfnhcp` (Railway/Vercel only, never test there) · DEV `ygpkaisgtstnlvmlsjwt` (local .env, all testing). Migrations: DEV first, then LIVE. LIVE has the Shoopy menu (740 dishes, 22 categories, photos) + 9 customers, 0 orders; next real order #79, first invoice KFE-2627-00001. Owner kamathfoodadmin@gmail.com. Run: `pnpm dev` from the project folder; if API changes don't show up, restart `pnpm dev` (nest watch can serve a stale build).
 - Owner to-do: Supabase → Authentication → leaked-password protection; enter GSTIN/FSSAI/phone in Settings → Store details; add SUPABASE_SECRET_KEY to apps/api/.env for staff invites.
-- In progress: P1-19 — importer + photo upload built, DEV imported (740 dishes, 1,705 sizes, 22 categories, 9 customers, Shoopy photos copied). Local dev login: owner row added in DEV for the developer's account. P1-20 — deployed and login checked; UAT + Sentry left. Owner: Railway trial (30 days / $5) → Hobby plan before it ends; check Vercel plan allows commercial use.
+- In progress: P1-20 — deployed and login checked; UAT + Sentry left. Owner: Railway trial (30 days / $5) → Hobby plan before it ends; check Vercel plan allows commercial use.
 - Last reviewed sha: —
 - Dev: `pnpm install` · `pnpm dev` (admin :3000 — or :3001 if busy, then set CORS_ORIGINS to include it — API :4000, health at /health) · `pnpm lint|typecheck|test|build`.
 - Blockers: Razorpay test keys, Meta WhatsApp Cloud API app + approved OTP template, client data export (products/customers/orders CSV).
@@ -31,7 +31,7 @@
 - [x] P1-16 Marketing: coupons (create/edit/pause, ₹ or % with cap, minimum, dates, total + per-customer limits, usage stats, Quick bill live preview). Banners/storefront sections moved to P2 (need approved website design + image uploads).
 - [x] P1-17 Dashboard KPIs + sales chart + top dishes + low stock (+ channels, sales breakdown, needs-attention; live refresh)
 - [x] P1-18 Reports: daily sales, orders, dishes sold, payments, GST summary (HSN/rate, CGST/SGST), customers — on-screen + CSV (XLSX/PDF + GSTR-1 JSON deferred; no BullMQ, see D-20)
-- [ ] P1-19 Legacy import script (dedupe products → variants, review CSV first) — built + dish photo upload (Menu → dish → Photos); DEV imported; LIVE waits for the client's review
+- [x] P1-19 Legacy import script (dedupe products → variants, review CSV first) + dish photo upload (Menu → dish → Photos); DEV + LIVE imported 2026-12-03
 - [ ] P1-20 Deploy: admin → Vercel, API → Railway, envs, Sentry; UAT with client — repo side done (API Dockerfile + railway.json, admin vercel.json, production env checks, /ui hidden in production, docs/DEPLOY.md); first deploy done 2026-12-03; Sentry and UAT left
 
 ## P2 — Customer website (spec §8, §10–11)
@@ -96,3 +96,4 @@
 2026-12-03 P1-20 deployed — repo on GitHub, CI green; API on Railway (Dockerfile; start command pinned in railway.json because Railway's pre-filled pnpm start failed), admin on Vercel, Supabase Site URL + redirect set. Checked: /health ok + db up, /v1 without login 401, CORS allows only the Vercel origin, owner login works. verify: https://kfeapi-production.up.railway.app/health, https://kamath-kitchen.vercel.app
 2026-12-03 P1-19 progress — Shoopy export (1,756 rows) → import-legacy.ts plan/apply/photos (merges weight products + offline copies, sizes from name or weight, Saaru 1:2:3:4 guess flagged, flat categories, 9 real customers), migration menu_photos (public bucket), POST /v1/menu/photos + photo picker in dish panel (shrinks to WebP, main photo, remove deletes file), thumbnails in Menu list; DEV imported. Tests: db 9, api 43. verify: node packages/db/scripts/import-legacy.ts plan; localhost:3001/menu
 2026-12-03 P1-19 deployed — menu_photos migration on LIVE, photo upload live (bdaa8a1, CI green, /v1/menu/photos answers 401 signed out). LIVE test order #79 removed again (stock + counters restored). LIVE menu is still the sample until the client approves review.csv.
+2026-12-03 P1-19 done — client OK'd Shoopy data as is (edits in admin). Menu list now A–Z by name (client request); import sets dish + category positions A–Z. LIVE imported: 740 dishes, 1,705 sizes, 22 categories, 9 customers, Shoopy photos copied; sample menu removed; GSTIN/settings kept, 0 orders. verify: https://kamath-kitchen.vercel.app/menu

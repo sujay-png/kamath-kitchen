@@ -67,7 +67,10 @@ export default function MenuPage() {
       }
     }
     for (const p of menu.uncategorized) byId.set(p.id, { ...p, categoryNames: [] });
-    return [...byId.values()];
+    // A–Z by name (client request), so new dishes land in place too.
+    return [...byId.values()].sort((a, b) =>
+      a.name.localeCompare(b.name, 'en', { sensitivity: 'base', numeric: true }),
+    );
   }, [menu]);
 
   const visible = rows.filter((r) => {
