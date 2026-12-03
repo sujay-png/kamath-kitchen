@@ -17,7 +17,11 @@ The owner creates the accounts and pastes every secret into the dashboards. Secr
 ## 1. API on Railway
 
 1. Railway → New project → Deploy from GitHub repo → pick `kamath-kitchen`. Name the project `kamath-food-express`.
-2. Service → Settings:
+2. Service → Settings (Railway pre-fills its own guesses when it splits a monorepo; they override ours, so check each):
+   - **Builder:** Dockerfile, path `apps/api/Dockerfile`. Clear any custom build command.
+   - **Start command:** `node dist/main.js` (or empty). A `pnpm …` start command fails: the image has no pnpm.
+   - **Watch paths:** include `/apps/api/**` and `/packages/**`.
+   - Railway may also create a service for `@kfe/admin`: delete it (the admin is on Vercel).
    - **Config file path:** `apps/api/railway.json` (it sets the Dockerfile, health check on `/health`, restart on failure, and only redeploys when API code changes).
    - **Root directory:** leave empty (the Docker build needs the whole repo).
    - **Region:** Southeast Asia (Singapore), the closest to the Mumbai database.
