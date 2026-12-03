@@ -1,5 +1,7 @@
 # Deploying Kamath Food Express
 
+Live: admin https://kamath-kitchen.vercel.app · API https://kfeapi-production.up.railway.app (health at `/health`).
+
 | Part           | Where                                    | Config in repo                        |
 | -------------- | ---------------------------------------- | ------------------------------------- |
 | Admin (Next)   | Vercel                                   | `apps/admin/vercel.json`              |
