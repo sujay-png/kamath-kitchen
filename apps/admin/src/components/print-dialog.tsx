@@ -7,16 +7,20 @@ export const PRINT_MSG = { close: 'kfe-print-close', done: 'kfe-print-done' } as
 
 /**
  * The print layout in a pop-up over the current page, instead of a new tab: no popup
- * blocker (works after Ctrl+Enter), and staff never leave Quick bill. Prints by itself,
- * then closes once the print dialog is done. Layout can still be changed inside.
+ * blocker (works after Ctrl+Enter), and staff never leave Quick bill. With print=true it
+ * prints by itself; otherwise it just shows the bill (View bill). Closes once a print dialog
+ * is done. Layout, Print and Download PDF are inside.
  */
 export function PrintDialog({
   orderId,
   kind = 'combined',
+  print = true,
   onClose,
 }: {
   orderId: string | null;
   kind?: 'combined' | 'receipt' | 'kot' | 'invoice';
+  /** Print straight away (false = view only). */
+  print?: boolean;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -54,9 +58,9 @@ export function PrintDialog({
     >
       {orderId ? (
         <iframe
-          key={orderId}
+          key={`${orderId}-${kind}-${print}`}
           title="Print preview"
-          src={`/print/${orderId}?kind=${kind}&auto=1&embed=1`}
+          src={`/print/${orderId}?kind=${kind}${print ? '&auto=1' : ''}&embed=1`}
           className="size-full border-0"
         />
       ) : null}

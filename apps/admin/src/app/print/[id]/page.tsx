@@ -64,6 +64,8 @@ export default function PrintPage({ params }: { params: Promise<{ id: string }> 
   const [store, setStore] = useState<Store | null>(null);
   const [error, setError] = useState<string | null>(null);
   const printedOnce = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
 
   useEffect(() => {
     Promise.all([api.orders.get(id), api.store()]).then(
@@ -83,6 +85,50 @@ export default function PrintPage({ params }: { params: Promise<{ id: string }> 
     window.addEventListener('afterprint', done);
     return () => window.removeEventListener('afterprint', done);
   });
+
+  /**
+   * Saves the layout on screen as a PDF file (the same look as the print). The PDF tools
+   * load only when someone clicks Download, so the page itself stays light.
+   */
+  async function downloadPdf() {
+    const paper = document.querySelector<HTMLElement>('.paper-a4, .paper-thermal');
+    if (!paper || !order) return;
+    setSaving(true);
+    setPdfError(null);
+    try {
+      const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
+        import('html2canvas-pro'),
+        import('jspdf'),
+      ]);
+      const a4 = kind === 'invoice';
+      const pageW = a4 ? 210 : 80; // mm: A4, or the 80 mm roll
+      // Lay the copy out at true paper width (the pop-up may be narrower than a page),
+      // so the file is one A4 sheet / one slip like the print.
+      const canvas = await html2canvas(paper, {
+        scale: 2,
+        backgroundColor: '#ffffff',
+        windowWidth: 1400,
+        onclone: (doc) => {
+          const p = doc.querySelector<HTMLElement>('.paper-a4, .paper-thermal');
+          if (!p) return;
+          p.style.boxShadow = 'none';
+          p.style.boxSizing = 'border-box';
+          p.style.width = `${pageW}mm`;
+          if (a4) p.style.minHeight = '297mm';
+        },
+      });
+      const imgH = (canvas.height * pageW) / canvas.width;
+      const pageH = a4 ? Math.max(297, imgH) : imgH;
+      const pdf = new jsPDF({ unit: 'mm', format: [pageW, pageH], orientation: 'portrait' });
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageW, imgH);
+      const base = order.invoiceNumber ?? `order-${order.number}`;
+      pdf.save(`${base}${a4 ? '' : kind === 'kot' ? '-kitchen' : '-bill'}.pdf`);
+    } catch {
+      setPdfError('Could not make the PDF. Use Print → Save as PDF instead.');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   function doPrint() {
     window.print();
@@ -131,11 +177,22 @@ export default function PrintPage({ params }: { params: Promise<{ id: string }> 
             </option>
           ))}
         </select>
+        {pdfError ? (
+          <span className="text-[12.5px] font-medium text-danger">{pdfError}</span>
+        ) : null}
+        <button
+          type="button"
+          onClick={() => void downloadPdf()}
+          disabled={!order || saving}
+          className="ml-auto h-8 rounded-md border border-line px-3 text-[13px] font-semibold disabled:opacity-50"
+        >
+          {saving ? 'Saving…' : 'Download PDF'}
+        </button>
         <button
           type="button"
           onClick={doPrint}
           disabled={!order}
-          className="ml-auto h-8 rounded-md bg-ink px-3 text-[13px] font-semibold text-white disabled:opacity-50"
+          className="h-8 rounded-md bg-ink px-3 text-[13px] font-semibold text-white disabled:opacity-50"
         >
           Print
         </button>

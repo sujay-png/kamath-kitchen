@@ -7,6 +7,7 @@ allowBuilds:
   '@prisma/client': true
   '@prisma/engines': true
   '@swc/core': true
+  'core-js': false # postinstall only prints a funding message
   'esbuild': true
   'prisma': true
   'sharp': true

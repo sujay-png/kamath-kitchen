@@ -88,7 +88,7 @@ export default function QuickBillPage() {
   const [saving, setSaving] = useState(false);
   const [printAfterSave, setPrintAfterSave] = useState(true);
   /** Order shown in the print pop-up. */
-  const [printing, setPrinting] = useState<string | null>(null);
+  const [printing, setPrinting] = useState<{ id: string; print: boolean } | null>(null);
   const [saved, setSaved] = useState<{
     id: string;
     number: number;
@@ -235,7 +235,7 @@ export default function QuickBillPage() {
       setD(emptyDraft(d.kind));
       void loadMenu(); // stock changed
       // Print in a pop-up on this page (works after Ctrl+Enter too; no popup blocker).
-      if (printAfterSave) setPrinting(o.id);
+      if (printAfterSave) setPrinting({ id: o.id, print: true });
       else searchRef.current?.focus();
     } catch (e) {
       if (
@@ -613,8 +613,15 @@ export default function QuickBillPage() {
                 {saved.invoice ? ` · ${saved.invoice}` : ''}
                 <button
                   type="button"
-                  onClick={() => setPrinting(saved.id)}
+                  onClick={() => setPrinting({ id: saved.id, print: false })}
                   className="ml-auto text-ink underline underline-offset-2"
+                >
+                  View
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrinting({ id: saved.id, print: true })}
+                  className="text-ink underline underline-offset-2"
                 >
                   Print
                 </button>
@@ -651,7 +658,8 @@ export default function QuickBillPage() {
         </Card>
       </div>
       <PrintDialog
-        orderId={printing}
+        orderId={printing?.id ?? null}
+        print={printing?.print ?? true}
         onClose={() => {
           setPrinting(null);
           searchRef.current?.focus();

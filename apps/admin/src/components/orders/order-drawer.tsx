@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MessageCircle, Phone, Printer } from 'lucide-react';
+import { FileText, MessageCircle, Phone, Printer } from 'lucide-react';
 import { ApiRequestError } from '@kfe/api-client';
 import {
   ACTION_LABEL,
@@ -52,7 +52,8 @@ export function OrderDrawer({
   const [riderPhone, setRiderPhone] = useState('');
   const [mode, setMode] = useState<Mode>('cash');
   const [cancelling, setCancelling] = useState(false);
-  const [printing, setPrinting] = useState(false);
+  /** Print pop-up: print straight away, or just view the bill. */
+  const [printing, setPrinting] = useState<'print' | 'view' | null>(null);
   const [reason, setReason] = useState('');
 
   useEffect(() => {
@@ -169,10 +170,17 @@ export function OrderDrawer({
             ) : (
               <>
                 <Button
-                  onClick={() => setPrinting(true)}
+                  onClick={() => setPrinting('print')}
                   title="Kitchen ticket + bill on the thermal printer. More layouts on the print page."
                 >
                   <Printer /> Print
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => setPrinting('view')}
+                  title="See the bill on screen; download it as a PDF from there."
+                >
+                  <FileText /> View bill
                 </Button>
                 {canCancelNow ? (
                   <Button variant="ghost" onClick={() => setCancelling(true)}>
@@ -472,7 +480,12 @@ export function OrderDrawer({
         )}
       </Drawer>
       {/* Opened after the panel so it sits on top of it. */}
-      <PrintDialog orderId={printing && o ? o.id : null} onClose={() => setPrinting(false)} />
+      <PrintDialog
+        orderId={printing && o ? o.id : null}
+        kind={printing === 'view' ? 'receipt' : 'combined'}
+        print={printing === 'print'}
+        onClose={() => setPrinting(null)}
+      />
     </>
   );
 }
