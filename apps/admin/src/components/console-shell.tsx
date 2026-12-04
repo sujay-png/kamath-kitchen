@@ -133,7 +133,7 @@ function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void 
             width={123}
             height={48}
             className="h-12 w-auto"
-          />{' '}
+          />
         </div>
         <IconButton label="Close menu" className="ml-auto lg:hidden" onClick={onClose}>
           <X />
