@@ -126,12 +126,15 @@ function Sidebar({ pathname, onClose }: { pathname: string; onClose: () => void 
   return (
     <nav className="flex h-full flex-col px-2.5 py-3.5" aria-label="Main">
       <div className="mb-2.5 flex items-center gap-2.5 border-b border-line-subtle px-2 pb-3.5">
-        <div className="grid size-8 shrink-0 place-items-center rounded-md bg-brand text-[15px] font-extrabold text-white">
-          K
-        </div>
-        <div className="min-w-0 leading-tight">
-          <p className="truncate text-[13.5px] font-bold">{me.store.name}</p>
-          <p className="text-xs text-ink-muted">Chitra Junction</p>
+        <div className="min-w-0">
+          <img
+            src="/kfe-logo.png"
+            alt={me.store.name}
+            width={123}
+            height={48}
+            className="h-12 w-auto"
+          />
+          <p className="mt-1 text-xs text-ink-muted">Chitra Junction</p>
         </div>
         <IconButton label="Close menu" className="ml-auto lg:hidden" onClick={onClose}>
           <X />
